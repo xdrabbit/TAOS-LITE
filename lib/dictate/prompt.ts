@@ -15,6 +15,7 @@ import { DEFAULT_REGISTER, registerLineFor, type Register } from "@/lib/translat
 import type { DictateStyle } from "./style";
 import { conversationDialectLine, IDIOM_RULE, readAsLine, writeForLine } from "./dialect";
 import { wordsPromptLine } from "./words";
+import { formatLine, type DictateFormat } from "./format";
 
 /** What a request may add to a prompt: the caller's words and dialects. */
 export interface PromptExtras {
@@ -26,6 +27,8 @@ export interface PromptExtras {
   /** Decoder: the dialects of the reader's and the other side's languages. */
   readerDialect?: string | null;
   otherDialect?: string | null;
+  /** Dictation: the shape of the output (lib/dictate/format.ts). Absent = "text". */
+  format?: DictateFormat;
 }
 
 const STYLE_LINES: Record<DictateStyle, string> = {
@@ -69,7 +72,7 @@ export function buildDictateInstructions(
 ): string {
   const translating = Boolean(targetLabel) && targetLabel !== sourceLabel;
   const outLabel = translating ? (targetLabel as string) : sourceLabel;
-  const { words = [], sourceDialect = null, targetDialect = null } = extras;
+  const { words = [], sourceDialect = null, targetDialect = null, format = "text" } = extras;
   return (
     `You turn a spoken dictation into clean written text. The message you receive is a raw ` +
     `speech transcript in ${sourceLabel}: one person thinking out loud, to be sent as their own ` +
@@ -83,9 +86,10 @@ export function buildDictateInstructions(
         IDIOM_RULE
       : writeForLine(sourceDialect)) +
     wordsPromptLine(words) +
+    formatLine(format) +
     `Keep every fact, name, number, date, condition and request exactly as spoken. The content is ` +
-    `the speaker's and only the speaker's: greetings, sign-offs and details appear only where ` +
-    `they were spoken. ` +
+    `the speaker's and only the speaker's: ` +
+    (format === "email" ? `details appear only where they were spoken. ` : `greetings, sign-offs and details appear only where they were spoken. `) +
     `Drop the fillers of speech (um, uh, like, you know), false starts and repeated words. When ` +
     `the speaker corrects themselves ("Tuesday — no, Wednesday"), keep only the final version. ` +
     `Turn spoken formatting into real formatting: "new paragraph" becomes a paragraph break, ` +
