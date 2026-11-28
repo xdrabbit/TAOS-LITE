@@ -7,6 +7,7 @@ import { getTranslateModel } from "@/lib/translate/paraphrase";
 import { parseWords, wordsTranscribeHint } from "@/lib/dictate/words";
 import { dialectLabel, parseDialects } from "@/lib/dictate/dialect";
 import { decodeMessage, DICTATE_RESTYLE_TIMEOUT_MS, livePiece, restyle, summarizeLive } from "@/lib/dictate/restyle";
+import { resolveDictateFormat, type DictateFormat } from "@/lib/dictate/format";
 import { LIVE_MAX_SUMMARY_CHARS, liveTranscribeHint, type LiveSide } from "@/lib/dictate/live";
 import {
   DICTATE_MAX_AUDIO_BYTES,
@@ -100,6 +101,7 @@ function isTimeout(e: unknown): boolean {
 interface DictateTiming {
   mode: "audio" | "part" | "restyle" | "decode" | "live" | "summary" | "?";
   style: DictateStyle | "?";
+  format: DictateFormat | "?";
   src: string;
   tgt: string;
   audioBytes: number | "?";
@@ -126,7 +128,7 @@ function logTiming(t: DictateTiming, http: number, started: number): void {
       ` transcribe_ms=${t.transcribeMs} transcribe_model=${getTranscribeModel()}` +
       ` model_ms=${t.modelMs} model=${getTranslateModel()} guard_ms=${t.guardMs}` +
       ` total_ms=${Math.round(performance.now() - started)} src_chars=${t.srcChars}` +
-      ` out_chars=${t.outChars} notes=${t.notes} chunks=${t.chunks} lost=${t.lost} words=${t.words} dialects=${t.dialects} err=${t.err}`
+      ` out_chars=${t.outChars} notes=${t.notes} chunks=${t.chunks} lost=${t.lost} words=${t.words} dialects=${t.dialects} format=${t.format} err=${t.err}`
   );
 }
 
@@ -171,6 +173,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const t: DictateTiming = {
     mode: "?",
     style: "?",
+    format: "?",
     src: "?",
     tgt: "?",
     audioBytes: "?",
@@ -288,6 +291,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (target === "invalid") return fail("bad_lang", "Unknown output language.", 400);
       const style = resolveDictateStyle(body.style);
       t.style = style;
+      const format = resolveDictateFormat(body.format);
+      t.format = format;
       t.src = source;
       t.tgt = target ?? source;
       const modelStart = performance.now();
@@ -301,12 +306,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         {
           words,
           sourceDialect: dialectLabel(dialects, source),
-          targetDialect: dialectLabel(dialects, target)
+          targetDialect: dialectLabel(dialects, target),
+          format
         }
       );
       t.modelMs = Math.round(performance.now() - modelStart);
       t.outChars = styled.length;
-      return done({ raw, styled, style, lang: target ?? source });
+      return done({ raw, styled, style, lang: target ?? source, ...(format !== "text" ? { format } : {}) });
     }
 
     // ── Multipart: a recording, or one chunk of a long one. ────────────────
@@ -435,6 +441,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (target === "invalid") return fail("bad_lang", "Unknown output language.", 400);
     const style = resolveDictateStyle(form.get("style"));
     t.style = style;
+    const format = resolveDictateFormat(form.get("format"));
+    t.format = format;
     t.tgt = target ?? source;
 
     let heard: string | null = "";
@@ -486,7 +494,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         {
           words,
           sourceDialect: dialectLabel(dialects, source),
-          targetDialect: dialectLabel(dialects, target)
+          targetDialect: dialectLabel(dialects, target),
+          format
         }
       );
     // The rewrite runs ONCE over the whole dictation. Only when a chunk was
@@ -510,6 +519,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       styled,
       style,
       lang: target ?? source,
+      ...(format !== "text" ? { format } : {}),
       ...(prior ? { chunks: stitched.chunks, lost: stitched.failed } : {})
     });
   } catch (error) {

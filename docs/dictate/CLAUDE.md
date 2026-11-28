@@ -370,6 +370,14 @@ IE · pt BR PT · fr FR CA · de DE AT CH.
   meaning — the target's own saying where one exists, otherwise plain words;
   a half-said saying counts. Pinned by `tests/dictate-dialect.test.ts`.
 
+### Format — optional on Speak and Re-style (added 2026-11-28)
+`format`: the SHAPE of the output, separate from `style` (the tone). One of
+`text` (default — paragraphs, as always), `list` (one `- ` item per line, for
+a grocery list), `email` (`Subject: …`, blank line, greeting, body, sign-off),
+`markdown` (`# ` title, `## ` sections, `- ` bullets), `bullets` (short `- `
+points). Unknown or absent → `text`. When a non-text format was used the
+response carries `"format": "<it>"`; for `text` the response is unchanged.
+
 ### 1. Speak — one recording (up to one chunk)
 `multipart/form-data`:
 
