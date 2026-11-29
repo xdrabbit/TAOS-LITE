@@ -225,10 +225,13 @@ export function dictateEnabled(): boolean {
 
 /**
  * May this person reach /dictate at all? The route-level check is the
- * load-bearing one, for the reason callVisibleTo() documents.
+ * load-bearing one, for the reason callVisibleTo() documents. Founders, plus
+ * the named testers on DICTATE_TESTER_EMAILS (isDictateTester below) — in the
+ * browser that half is always false, so testers use the iPhone app, which
+ * only talks to POST /api/dictate.
  */
 export function dictateVisibleTo(email: string | null | undefined): boolean {
-  return dictateEnabled() || isFounder(email);
+  return dictateEnabled() || isFounder(email) || isDictateTester(email);
 }
 
 /**
@@ -400,6 +403,23 @@ export function isCallAllowlisted(email: string | null | undefined): boolean {
   const normalized = email.trim().toLowerCase();
   if (!EMAIL_SHAPE.test(normalized)) return false;
   return callAllowlist(process.env.CALL_ALLOWLIST_EMAILS).has(normalized);
+}
+
+// /dictate's TESTERS (Tom, 2026-11-28): the iPhone app's TestFlight testers
+// who are not founders. Same shape and same reasons as CALL_ALLOWLIST_EMAILS
+// above — a named, revocable list that opens /api/dictate and nothing else,
+// instead of the much wider founder grant. SERVER-ONLY:
+//
+//     DICTATE_TESTER_EMAILS=ana@example.com, ben@example.com
+//
+// Fails closed exactly as the /call list does (same parser). Live notes'
+// online copy stays on TAOS_LIVE_SAVE's audience (default founders); the app
+// keeps a tester's notes on the phone when that answers 404.
+export function isDictateTester(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  if (!EMAIL_SHAPE.test(normalized)) return false;
+  return callAllowlist(process.env.DICTATE_TESTER_EMAILS).has(normalized);
 }
 
 // /tabletop AUTO-DETECT (Liz and Tom, 2026-10-27): one phone between two
