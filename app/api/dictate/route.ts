@@ -281,7 +281,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           cleaned: decoded.cleaned,
           translation: decoded.translation,
           notes: decoded.notes,
-          sourceLanguage: decoded.sourceLanguage
+          sourceLanguage: decoded.sourceLanguage,
+          // Only when there is something: older clients and tests see the old shape.
+          ...(decoded.summary ? { summary: decoded.summary } : {}),
+          ...(decoded.asks.length ? { asks: decoded.asks } : {})
         });
       }
 

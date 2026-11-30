@@ -564,6 +564,20 @@ describe("the Decoder — a pasted message, cleaned and translated", () => {
     expect(chatCalls()).toHaveLength(1);
   });
 
+  it("adds the summary and the asks when the model gives them", async () => {
+    completion = JSON.stringify({
+      source_language: "Spanish",
+      cleaned: "Ya llegué. ¿Paso por ti o te espero?",
+      translation: "I'm here. Should I pick you up or wait for you?",
+      notes: [],
+      summary: "They have arrived and need to know whether to pick you up.",
+      asks: ["Pick you up, or wait?", "", 3]
+    });
+    const json = await (await post(jsonRequest({ mode: "decode", raw: MESSY, reader: "en", other: "es" }))).json();
+    expect(json.summary).toBe("They have arrived and need to know whether to pick you up.");
+    expect(json.asks).toEqual(["Pick you up, or wait?"]);
+  });
+
   it("asks for JSON, with the decoder prompt built for the reader's language", async () => {
     await post(jsonRequest({ mode: "decode", raw: MESSY, reader: "en", other: "es" }));
     const body = chatBody();
