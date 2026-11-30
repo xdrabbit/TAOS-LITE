@@ -88,6 +88,18 @@ export const EXPLICIT_RULE =
   `Swearing, crude, sexual and explicit words are the speaker's own: write each one out in ` +
   `full, exactly as strong as it was said; in another language, with a word of the same strength. `;
 
+/**
+ * Only the dictation (Drew via Tom, 2026-11-30, from Wispr Flow): someone
+ * dictating at a kid's ball game cheers, talks to their spouse, then comes
+ * back. Those asides and background voices are not part of the message.
+ * Dictation prompts only (all styles); Live keeps the whole room on purpose.
+ */
+export const ASIDE_RULE =
+  `The recording may also catch moments when the speaker turns away from the dictation — ` +
+  `cheering, a word to someone nearby, a short side conversation — and other voices in the ` +
+  `background. The text is the dictation alone: the speaker's message to its reader, picked ` +
+  `up again where they come back to it. `;
+
 export const IDIOM_RULE =
   `Idioms and sayings travel by their meaning: where the other language has its own saying ` +
   `for the same idea, use that saying; otherwise say plainly what it means. A saying that is ` +

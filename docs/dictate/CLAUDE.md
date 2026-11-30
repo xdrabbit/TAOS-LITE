@@ -74,6 +74,8 @@ top of the shared transcriber.
 
 Every style, the Decoder and Live keep swearing and explicit words in full, at the same strength (`EXPLICIT_RULE`, lib/dictate/dialect.ts). Nothing is softened.
 
+Every dictation style (not the Decoder, not Live) leaves out asides: cheering, a word to someone nearby, side conversations and background voices (`ASIDE_RULE`, Drew via Tom, 2026-11-30).
+
 Do not reuse the existing `Tone` type (`"casual" | "detailed"`,
 `lib/translate/prompts.ts:8`) — it means something else and `/api/translate`
 parses it. Give Dictate its own `DictateStyle` type.
