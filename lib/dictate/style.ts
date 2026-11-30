@@ -12,13 +12,15 @@
 import { HOME_CHUNK_MS, PRIOR_MAX_CHARS } from "@/lib/translate/longTurn";
 
 /** "verbatim": word for word (Tom, 2026-11-30) — punctuation only, nothing polished. */
-export type DictateStyle = "formal" | "professional" | "conversational" | "casual" | "verbatim";
+/** "romantic": Liz's idea (2026-11-30) — a loving message to a partner. */
+export type DictateStyle = "formal" | "professional" | "conversational" | "casual" | "romantic" | "verbatim";
 
 export const DICTATE_STYLES: readonly DictateStyle[] = [
   "formal",
   "professional",
   "conversational",
   "casual",
+  "romantic",
   "verbatim"
 ];
 

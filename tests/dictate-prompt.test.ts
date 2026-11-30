@@ -21,18 +21,19 @@ import { MEANING_FIRST_RULE, registerLineFor } from "@/lib/translate/prompts";
 const POLISHED = DICTATE_STYLES.filter((s) => s !== "verbatim");
 
 describe("the styles", () => {
-  it("are exactly Formal, Professional, Conversational, Casual, Word for word", () => {
-    expect([...DICTATE_STYLES]).toEqual(["formal", "professional", "conversational", "casual", "verbatim"]);
+  it("are exactly Formal, Professional, Conversational, Casual, Romantic, Word for word", () => {
+    expect([...DICTATE_STYLES]).toEqual(["formal", "professional", "conversational", "casual", "romantic", "verbatim"]);
   });
 
   it("each write a different instruction, and name their own style", () => {
     const prompts = DICTATE_STYLES.map((style) => buildDictateInstructions(style, "English"));
-    expect(new Set(prompts).size).toBe(5);
+    expect(new Set(prompts).size).toBe(6);
     expect(prompts[0]).toContain("Formal:");
     expect(prompts[1]).toContain("Professional:");
     expect(prompts[2]).toContain("Conversational:");
     expect(prompts[3]).toContain("Casual:");
-    expect(prompts[4]).toContain("WORD FOR WORD");
+    expect(prompts[4]).toContain("Romantic:");
+    expect(prompts[5]).toContain("WORD FOR WORD");
   });
 
   it("fall back to the default for anything unknown — never an error", () => {
@@ -150,6 +151,7 @@ describe("register when translating — usted for the two formal styles", () => 
     expect(registerForStyle("professional")).toBe("usted");
     expect(registerForStyle("conversational")).toBe("tu");
     expect(registerForStyle("casual")).toBe("tu");
+    expect(registerForStyle("romantic")).toBe("tu");
   });
 
   it("puts the matching house register line into a translated prompt", () => {

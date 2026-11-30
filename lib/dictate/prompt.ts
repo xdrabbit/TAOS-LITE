@@ -45,6 +45,10 @@ const STYLE_LINES: Record<DictateStyle, string> = {
     "Casual: a text message to a friend, the way people really type one. Short sentences, " +
     "everyday words, contractions, a relaxed opening straight into the point. Use an emoji only " +
     "where the speaker's own words carry that mood.",
+  romantic:
+    "Romantic: a loving message to a partner. Warm, tender and affectionate, the speaker's own " +
+    "feelings said with care and closeness; the endearments the speaker uses stay, and the " +
+    "sentences flow gently.",
   // Not a register: buildVerbatimInstructions writes its own prompt. Listed so
   // the record stays total.
   verbatim: "Word for word: every word the speaker said, in the order they said it."
