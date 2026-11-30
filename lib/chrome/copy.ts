@@ -582,6 +582,7 @@ const EN = {
   dictateStyleProfessional: "Professional",
   dictateStyleConversational: "Conversational",
   dictateStyleVerbatim: "Word for word",
+  dictateStyleRomantic: "Romantic",
   dictateStyleCasual: "Casual",
   dictateOutputLabel: "Write it in",
   dictateSameLanguage: "Same language ({language})",
@@ -713,6 +714,7 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     dictateStyleProfessional: "Profesional", // pendiente de revisión por Liz
     dictateStyleConversational: "Conversacional", // pendiente de revisión por Liz
     dictateStyleVerbatim: "Palabra por palabra", // pendiente de revisión por Liz
+    dictateStyleRomantic: "Romántico", // pendiente de revisión por Liz
     dictateStyleCasual: "Informal", // pendiente de revisión por Liz
     dictateOutputLabel: "Escribirlo en", // pendiente de revisión por Liz
     dictateSameLanguage: "El mismo idioma ({language})", // pendiente de revisión por Liz

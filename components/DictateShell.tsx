@@ -648,6 +648,7 @@ export function DictateShell(): JSX.Element {
     professional: c.dictateStyleProfessional,
     conversational: c.dictateStyleConversational,
     casual: c.dictateStyleCasual,
+    romantic: c.dictateStyleRomantic,
     verbatim: c.dictateStyleVerbatim
   };
 
