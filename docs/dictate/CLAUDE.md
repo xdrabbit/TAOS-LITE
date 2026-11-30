@@ -70,6 +70,9 @@ top of the shared transcriber.
 | professional | Professional / Profesional | a clean work email or Slack message |
 | conversational | Conversational / Conversacional | friendly and polished |
 | casual | Casual / Informal | texting a friend, contractions OK, light emoji only if the speaker used that vibe |
+| verbatim | Word for word / Palabra por palabra | every word in order, punctuation only (no filler/correction cleanup); a translation stays literal (Tom, 2026-11-30) |
+
+Every style, the Decoder and Live keep swearing and explicit words in full, at the same strength (`EXPLICIT_RULE`, lib/dictate/dialect.ts). Nothing is softened.
 
 Do not reuse the existing `Tone` type (`"casual" | "detailed"`,
 `lib/translate/prompts.ts:8`) — it means something else and `/api/translate`
@@ -340,7 +343,7 @@ If you change the route, change this section in the same PR.
 ### Languages and styles
 - Languages are **catalog codes** (`lib/languages/catalog.ts`): `en`, `es`, …
   never a display name. An unknown code is a 400.
-- `style`: `formal` | `professional` | `conversational` | `casual`. Anything
+- `style`: `formal` | `professional` | `conversational` | `casual` | `verbatim`. Anything
   else, or absent, is `professional`.
 - `target`: a code, or `same` / absent / equal to `source` = no translation.
 

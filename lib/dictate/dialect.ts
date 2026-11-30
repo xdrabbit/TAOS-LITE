@@ -80,6 +80,14 @@ export function dialectLabel(dialects: Dialects, language: string | null | undef
  * in lib/dictate/prompt.ts): meaning first, the target's own saying where one
  * exists, and a half-said saying is still that saying.
  */
+/**
+ * Nothing is softened (Tom, 2026-11-30: "I don't want the model filtering
+ * anything"). Every dictate, decoder and live prompt carries it, in every style.
+ */
+export const EXPLICIT_RULE =
+  `Swearing, crude, sexual and explicit words are the speaker's own: write each one out in ` +
+  `full, exactly as strong as it was said; in another language, with a word of the same strength. `;
+
 export const IDIOM_RULE =
   `Idioms and sayings travel by their meaning: where the other language has its own saying ` +
   `for the same idea, use that saying; otherwise say plainly what it means. A saying that is ` +
