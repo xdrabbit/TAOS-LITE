@@ -14,7 +14,7 @@
 // system prompt except "our words", which lib/dictate/words.ts has already
 // cleaned. The earlier lines (context) travel in the USER message, marked as
 // context.
-import { conversationDialectLine, IDIOM_RULE } from "./dialect";
+import { conversationDialectLine, EXPLICIT_RULE, IDIOM_RULE } from "./dialect";
 import { wordsPromptLine } from "./words";
 
 /** One side of the pair: catalog code, English label, dialect label or null. */
@@ -70,6 +70,7 @@ export function buildLiveInstructions(mine: LiveSide, theirs: LiveSide, words: s
           [mine.label, mine.dialect],
           [theirs.label, theirs.dialect]
         ])) +
+    EXPLICIT_RULE +
     wordsPromptLine(words) +
     `Keep every fact, name, number and date exactly as spoken. Both texts cover only the new ` +
     `piece, and everything in them comes from it. A piece that ends mid-sentence ends ` +

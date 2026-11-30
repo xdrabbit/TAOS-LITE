@@ -11,13 +11,15 @@
 
 import { HOME_CHUNK_MS, PRIOR_MAX_CHARS } from "@/lib/translate/longTurn";
 
-export type DictateStyle = "formal" | "professional" | "conversational" | "casual";
+/** "verbatim": word for word (Tom, 2026-11-30) — punctuation only, nothing polished. */
+export type DictateStyle = "formal" | "professional" | "conversational" | "casual" | "verbatim";
 
 export const DICTATE_STYLES: readonly DictateStyle[] = [
   "formal",
   "professional",
   "conversational",
-  "casual"
+  "casual",
+  "verbatim"
 ];
 
 /** What a phone that has never chosen gets: the clean work message. */
@@ -68,7 +70,7 @@ export const DICTATE_MAX_TEXT_CHARS = 6000;
  */
 export const DICTATE_MAX_TRANSCRIPT_CHARS = PRIOR_MAX_CHARS;
 
-/** Anything that is not one of the four is the default — never an error. */
+/** Anything that is not one of the styles is the default — never an error. */
 export function resolveDictateStyle(value: unknown): DictateStyle {
   return DICTATE_STYLES.includes(value as DictateStyle)
     ? (value as DictateStyle)

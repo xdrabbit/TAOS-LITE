@@ -5,6 +5,7 @@
 // for the reader; the log line never carries text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { EXPLICIT_RULE } from "@/lib/dictate/dialect";
 import {
   buildLiveInstructions,
   buildSummaryInstructions,
@@ -169,5 +170,14 @@ describe("/api/dictate live + summarize", () => {
     expect(await res.json()).toEqual({ mode: "summarize", title: "Cena", summary: "Hablamos de la cena.", points: ["Viernes a las 8"] });
     expect((JSON.parse(bodies[0]) as { messages: { content: string }[] }).messages[0].content).toContain("Write the notes in Spanish");
     expect(logLine()).toContain("mode=summary");
+  });
+});
+
+describe("Live keeps explicit words as said", () => {
+  it("carries EXPLICIT_RULE, same language and two-way", () => {
+    const en = { code: "en", label: "English", dialect: null };
+    const es = { code: "es", label: "Spanish", dialect: null };
+    expect(buildLiveInstructions(en, en)).toContain(EXPLICIT_RULE);
+    expect(buildLiveInstructions(en, es)).toContain(EXPLICIT_RULE);
   });
 });

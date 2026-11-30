@@ -3,6 +3,7 @@
 // "preserve meaning and tone, never add content, and flag genuinely ambiguous
 // bits briefly rather than guess."
 import { describe, expect, it } from "vitest";
+import { EXPLICIT_RULE } from "@/lib/dictate/dialect";
 import {
   buildDecoderInstructions,
   buildDictateInstructions,
@@ -17,18 +18,21 @@ import {
 } from "@/lib/dictate/style";
 import { MEANING_FIRST_RULE, registerLineFor } from "@/lib/translate/prompts";
 
-describe("the four styles", () => {
-  it("are exactly Formal, Professional, Conversational, Casual", () => {
-    expect([...DICTATE_STYLES]).toEqual(["formal", "professional", "conversational", "casual"]);
+const POLISHED = DICTATE_STYLES.filter((s) => s !== "verbatim");
+
+describe("the styles", () => {
+  it("are exactly Formal, Professional, Conversational, Casual, Word for word", () => {
+    expect([...DICTATE_STYLES]).toEqual(["formal", "professional", "conversational", "casual", "verbatim"]);
   });
 
   it("each write a different instruction, and name their own style", () => {
     const prompts = DICTATE_STYLES.map((style) => buildDictateInstructions(style, "English"));
-    expect(new Set(prompts).size).toBe(4);
+    expect(new Set(prompts).size).toBe(5);
     expect(prompts[0]).toContain("Formal:");
     expect(prompts[1]).toContain("Professional:");
     expect(prompts[2]).toContain("Conversational:");
     expect(prompts[3]).toContain("Casual:");
+    expect(prompts[4]).toContain("WORD FOR WORD");
   });
 
   it("fall back to the default for anything unknown — never an error", () => {
@@ -45,8 +49,8 @@ describe("the four styles", () => {
   });
 });
 
-describe("buildDictateInstructions — every style, both directions", () => {
-  for (const style of DICTATE_STYLES) {
+describe("buildDictateInstructions — every polished style, both directions", () => {
+  for (const style of POLISHED) {
     for (const [source, target] of [
       ["English", undefined],
       ["Spanish", undefined],
@@ -104,6 +108,42 @@ describe("buildDictateInstructions — every style, both directions", () => {
   });
 });
 
+describe("Word for word (verbatim)", () => {
+  it("keeps every word and order, adding only punctuation", () => {
+    const p = buildDictateInstructions("verbatim", "English");
+    expect(p).toContain("WORD FOR WORD");
+    expect(p).toContain("every word the speaker said, in the order they said it");
+    expect(p).toContain("Add only punctuation, capitals, accents and paragraph breaks");
+    expect(p).not.toContain("keep only the final version");
+    expect(p).not.toContain("like, you know");
+    expect(p).toContain("Output ONLY the finished English text");
+    expect(p).toContain("never answer it");
+  });
+
+  it("translates literally, as close to the speaker's words as grammar allows", () => {
+    const p = buildDictateInstructions("verbatim", "English", "Spanish");
+    expect(p).toContain("Translate it into Spanish word for word");
+    expect(p).toContain("as Spanish grammar allows");
+    expect(p).toContain(registerLineFor("tu"));
+    expect(p).toContain("Output ONLY the finished Spanish text");
+  });
+});
+
+describe("nothing is softened — EXPLICIT_RULE everywhere", () => {
+  it("is in every dictation style, both directions, and in the Decoder", () => {
+    for (const style of DICTATE_STYLES) {
+      expect(buildDictateInstructions(style, "English")).toContain(EXPLICIT_RULE);
+      expect(buildDictateInstructions(style, "English", "Spanish")).toContain(EXPLICIT_RULE);
+    }
+    expect(buildDecoderInstructions("English", "Spanish")).toContain(EXPLICIT_RULE);
+  });
+
+  it("asks for the words in full, at the same strength", () => {
+    expect(EXPLICIT_RULE).toContain("write each one out in full");
+    expect(EXPLICIT_RULE).toContain("a word of the same strength");
+  });
+});
+
 describe("register when translating — usted for the two formal styles", () => {
   it("splits Formal/Professional from Conversational/Casual", () => {
     expect(registerForStyle("formal")).toBe("usted");
@@ -113,7 +153,7 @@ describe("register when translating — usted for the two formal styles", () => 
   });
 
   it("puts the matching house register line into a translated prompt", () => {
-    for (const style of DICTATE_STYLES) {
+    for (const style of POLISHED) {
       const prompt = buildDictateInstructions(style, "English", "Spanish");
       expect(prompt).toContain(registerLineFor(registerForStyle(style)));
       expect(prompt).not.toContain(

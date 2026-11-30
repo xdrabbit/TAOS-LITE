@@ -647,7 +647,8 @@ export function DictateShell(): JSX.Element {
     formal: "Formal",
     professional: c.dictateStyleProfessional,
     conversational: c.dictateStyleConversational,
-    casual: c.dictateStyleCasual
+    casual: c.dictateStyleCasual,
+    verbatim: c.dictateStyleVerbatim
   };
 
   const actions = (which: string, text: string) => (
