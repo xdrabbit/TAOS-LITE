@@ -229,3 +229,12 @@ describe("asides are left out of a dictation — ASIDE_RULE", () => {
     expect(buildDecoderInstructions("English", "Spanish")).not.toContain(ASIDE_RULE);
   });
 });
+
+describe("the Decoder also summarizes", () => {
+  it("asks for a summary of long messages and the asks, in the reader's language", () => {
+    const p = buildDecoderInstructions("English", "Spanish");
+    expect(p).toContain(`"summary" — for a message longer than a few sentences, its gist in English`);
+    expect(p).toContain(`for a short message, "".`);
+    expect(p).toContain(`"asks" — an array of short strings in English`);
+  });
+});

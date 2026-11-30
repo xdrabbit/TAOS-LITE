@@ -32,9 +32,14 @@ export interface DecodedMessage {
   translation: string;
   /** Genuinely ambiguous places, briefly. Usually empty. */
   notes: string[];
+  /** A long message's gist, in the reader's language. "" for a short one. */
+  summary: string;
+  /** What the writer asks of the reader (questions, requests), in the reader's language. */
+  asks: string[];
 }
 
 const MAX_NOTES = 6;
+const MAX_ASKS = 6;
 
 async function complete(
   apiKey: string,
@@ -112,10 +117,16 @@ export function parseDecoded(content: string): DecodedMessage {
   const cleaned = text(parsed?.cleaned);
   const translation = text(parsed?.translation);
   if (!cleaned || !translation) throw new Error("Decoder response was incomplete.");
-  const notes = Array.isArray(parsed.notes)
-    ? parsed.notes.map(text).filter(Boolean).slice(0, MAX_NOTES)
-    : [];
-  return { sourceLanguage: text(parsed.source_language), cleaned, translation, notes };
+  const list = (value: unknown, max: number): string[] =>
+    Array.isArray(value) ? value.map(text).filter(Boolean).slice(0, max) : [];
+  return {
+    sourceLanguage: text(parsed.source_language),
+    cleaned,
+    translation,
+    notes: list(parsed.notes, MAX_NOTES),
+    summary: text(parsed.summary),
+    asks: list(parsed.asks, MAX_ASKS)
+  };
 }
 
 /** Pasted message → cleaned original + translation + ambiguity notes. */

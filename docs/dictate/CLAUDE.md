@@ -457,7 +457,7 @@ timeout near 280 s and earlier chunks ~210 s; a long rewrite is slow.
 `{ "mode": "decode", "raw": "<pasted text>", "reader": "en", "other": "es" }`
 `reader` is the app owner's language, `other` the other side of the pair; they
 must differ. `raw` ≤ 6,000 characters.
-`200` → `{ "mode": "decode", "raw", "cleaned", "translation", "notes": ["…"], "sourceLanguage": "Spanish" }`
+`200` → `{ "mode": "decode", "raw", "cleaned", "translation", "notes": ["…"], "sourceLanguage": "Spanish" }`, plus `"summary": "…"` (the gist of a long message, in the reader's language) and `"asks": ["…"]` (questions/requests for the reader) **only when non-empty** (Tom, 2026-11-30).
 (`notes` is usually empty, at most six.)
 
 ### 5. Live notes — one piece of a room (added 2026-11-27)

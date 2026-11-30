@@ -182,6 +182,14 @@ export function buildDecoderInstructions(
     `the original words and gives the possible readings in a few words. In "cleaned" and ` +
     `"translation" such a place keeps the most literal reading. A place the rest of the message ` +
     `settles is clear and gets no note; most messages are clear and get an empty array. ` +
+    // Summary + asks (Tom, 2026-11-30): Liz writes long now; the reader wants
+    // the gist and what needs an answer before the whole message.
+    `"summary" — for a message longer than a few sentences, its gist in ${readerLabel} in one to ` +
+    `three short sentences, written plainly about what the writer says ("They're running late ` +
+    `and will call after lunch."); for a short message, "". ` +
+    `"asks" — an array of short strings in ${readerLabel}, one for each question the writer asks ` +
+    `the reader or thing they want the reader to do, answer or decide, in the order they come; ` +
+    `an empty array when there is none. ` +
     conversationDialectLine([
       [readerLabel, readerDialect],
       [otherLabel, otherDialect]
