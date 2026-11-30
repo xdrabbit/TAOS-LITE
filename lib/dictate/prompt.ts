@@ -13,7 +13,7 @@
 // failure primes it (the gap-rule note in buildInstructions).
 import { DEFAULT_REGISTER, registerLineFor, type Register } from "@/lib/translate/prompts";
 import type { DictateStyle } from "./style";
-import { conversationDialectLine, EXPLICIT_RULE, IDIOM_RULE, readAsLine, writeForLine } from "./dialect";
+import { ASIDE_RULE, conversationDialectLine, EXPLICIT_RULE, IDIOM_RULE, readAsLine, writeForLine } from "./dialect";
 import { wordsPromptLine } from "./words";
 import { formatLine, type DictateFormat } from "./format";
 
@@ -88,6 +88,7 @@ function buildVerbatimInstructions(
         `half-finished sentences included. `) +
     `Add only punctuation, capitals, accents and paragraph breaks; leave out only hesitation ` +
     `sounds (um, uh, er). ` +
+    ASIDE_RULE +
     EXPLICIT_RULE +
     wordsPromptLine(words) +
     formatLine(format) +
@@ -127,6 +128,7 @@ export function buildDictateInstructions(
         writeForLine(targetDialect) +
         IDIOM_RULE
       : writeForLine(sourceDialect)) +
+    ASIDE_RULE +
     EXPLICIT_RULE +
     wordsPromptLine(words) +
     formatLine(format) +

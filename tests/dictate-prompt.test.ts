@@ -3,7 +3,7 @@
 // "preserve meaning and tone, never add content, and flag genuinely ambiguous
 // bits briefly rather than guess."
 import { describe, expect, it } from "vitest";
-import { EXPLICIT_RULE } from "@/lib/dictate/dialect";
+import { ASIDE_RULE, EXPLICIT_RULE } from "@/lib/dictate/dialect";
 import {
   buildDecoderInstructions,
   buildDictateInstructions,
@@ -207,5 +207,25 @@ describe("buildDecoderInstructions — a pasted message, read back two ways", ()
     expect(buildDecoderInstructions("Spanish", "English", "usted")).toContain(
       registerLineFor("usted")
     );
+  });
+});
+
+describe("asides are left out of a dictation — ASIDE_RULE", () => {
+  it("is in every dictation style, both directions", () => {
+    for (const style of DICTATE_STYLES) {
+      expect(buildDictateInstructions(style, "English")).toContain(ASIDE_RULE);
+      expect(buildDictateInstructions(style, "English", "Spanish")).toContain(ASIDE_RULE);
+    }
+  });
+
+  it("names cheering, a word to someone nearby, side conversations and background voices", () => {
+    for (const bit of ["cheering", "a word to someone nearby", "a short side conversation", "other voices in the"]) {
+      expect(ASIDE_RULE).toContain(bit);
+    }
+    expect(ASIDE_RULE).toContain("The text is the dictation alone");
+  });
+
+  it("is NOT in the Decoder or Live — those keep everything", () => {
+    expect(buildDecoderInstructions("English", "Spanish")).not.toContain(ASIDE_RULE);
   });
 });

@@ -5,7 +5,7 @@
 // for the reader; the log line never carries text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { EXPLICIT_RULE } from "@/lib/dictate/dialect";
+import { ASIDE_RULE, EXPLICIT_RULE } from "@/lib/dictate/dialect";
 import {
   buildLiveInstructions,
   buildSummaryInstructions,
@@ -179,5 +179,13 @@ describe("Live keeps explicit words as said", () => {
     const es = { code: "es", label: "Spanish", dialect: null };
     expect(buildLiveInstructions(en, en)).toContain(EXPLICIT_RULE);
     expect(buildLiveInstructions(en, es)).toContain(EXPLICIT_RULE);
+  });
+});
+
+describe("Live keeps the whole room", () => {
+  it("does not carry ASIDE_RULE", () => {
+    const en = { code: "en", label: "English", dialect: null };
+    const es = { code: "es", label: "Spanish", dialect: null };
+    expect(buildLiveInstructions(en, es)).not.toContain(ASIDE_RULE);
   });
 });
