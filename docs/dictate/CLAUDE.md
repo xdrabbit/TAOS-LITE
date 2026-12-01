@@ -432,7 +432,9 @@ the chunk as lost (below) and carry on.
 
 `prior` is `[{ "text": "…", "ms": 270000 }, { "lost": true, "ms": 270000 }]`
 — `text` is exactly what (a) returned; `lost` is a chunk whose transcription
-failed. Do not send `chunk_part` here.
+failed. Do not send `chunk_part` here. A last chunk under 5 s (usually the
+silence after the speaker finished) is transcribed by two models and its
+words are kept only if both hear speech, so silence can't add an invented word.
 
 `200` → `{ "raw", "styled", "style", "lang", "chunks": 3, "lost": 0 }`
 The rewrite runs **once** over the whole stitched transcript. A lost chunk

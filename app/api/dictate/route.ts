@@ -16,6 +16,7 @@ import {
   DICTATE_MAX_TEXT_CHARS,
   DICTATE_MAX_TRANSCRIPT_CHARS,
   DICTATE_SAME_LANGUAGE,
+  DICTATE_TAIL_CONFIRM_MS,
   resolveDictateStyle,
   type DictateStyle
 } from "@/lib/dictate/style";
@@ -455,7 +456,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         heard = await transcribeAudio(apiKey, audio, {
           sourceLabel: languageLabel(source),
           extraHint,
-          timeoutMs: TRANSCRIBE_TIMEOUT_MS
+          timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+          // A short tail after a long dictation is probably silence: a
+          // confident invented word there ("Vercel") must be confirmed.
+          confirmSpeech: prior !== null && chunkMs < DICTATE_TAIL_CONFIRM_MS
         });
       } catch (error) {
         // One recording: there is nothing else to write up. A long

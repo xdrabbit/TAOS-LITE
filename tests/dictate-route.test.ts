@@ -48,13 +48,18 @@ interface Call {
 }
 let calls: Call[] = [];
 let transcript = "";
+/** Per-model transcripts, when a test needs the silence guard's second model to differ. */
+let transcriptFor: Record<string, string> = {};
 let completion = "";
 let chatStatus = 200;
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = String(input);
   calls.push({ url, body: init?.body });
-  if (url === STT) return Response.json({ text: transcript });
+  if (url === STT) {
+    const model = String((init?.body as FormData | undefined)?.get?.("model") ?? "");
+    return Response.json({ text: model in transcriptFor ? transcriptFor[model] : transcript });
+  }
   if (url === CHAT) {
     if (chatStatus !== 200) {
       return Response.json({ error: { message: "the secret words echoed back" } }, { status: chatStatus });
@@ -82,6 +87,7 @@ beforeEach(() => {
   caller = { id: "u-tom", email: TOM };
   calls = [];
   transcript = "um so the meeting is Tuesday no Wednesday";
+  transcriptFor = {};
   completion = "The meeting is on Wednesday.";
   chatStatus = 200;
   fetchMock.mockClear();
@@ -410,6 +416,33 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     expect(chatCalls()).toHaveLength(1);
     expect(chatBody().messages[1].content).toBe("it starts here it goes on and that is the end");
     expect(timingLine()).toContain("chunks=3 lost=0");
+  });
+
+  it("a SHORT last chunk's word is believed only if the second model hears speech too (the 'Vercel' tail)", async () => {
+    transcript = "Vercel"; // what gpt-4o-transcribe wrote for under a second of silence, 2026-12-01
+    transcriptFor = { "gpt-4o-mini-transcribe": "" };
+    completion = "The story, written up.";
+    const res = await post(
+      last([{ text: "In the morning we found Pancake asleep on the porch.", ms: DICTATE_CHUNK_MS }], { chunk_ms: "800" })
+    );
+    expect(res.status).toBe(200);
+    expect((await res.json()).raw).toBe("In the morning we found Pancake asleep on the porch.");
+    expect(sttCalls()).toHaveLength(2);
+    expect(chatBody().messages[1].content).not.toContain("Vercel");
+  });
+
+  it("a short last chunk with real words in it keeps them", async () => {
+    transcript = "Thanks, bye.";
+    transcriptFor = { "gpt-4o-mini-transcribe": "Thanks bye" };
+    const res = await post(last([{ text: "See you at seven.", ms: DICTATE_CHUNK_MS }], { chunk_ms: "1500" }));
+    expect((await res.json()).raw).toBe("See you at seven. Thanks, bye.");
+    expect(sttCalls()).toHaveLength(2);
+  });
+
+  it("a long last chunk, and a one-recording dictation, are transcribed once as before", async () => {
+    transcript = "and that is the end";
+    await post(last([{ text: "it starts here", ms: DICTATE_CHUNK_MS }])); // chunk_ms 60000
+    expect(sttCalls()).toHaveLength(1);
   });
 
   it("works with no audio on the last request — the speaker stopped as a chunk rolled", async () => {

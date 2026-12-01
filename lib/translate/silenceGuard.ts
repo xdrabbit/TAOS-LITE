@@ -66,7 +66,9 @@
 //
 // ── What this does not catch ───────────────────────────────────────────────
 // Real speech followed by a long silence with an invented tail: the mean is
-// carried by the real words. And a model that invents with high confidence —
+// carried by the real words. (A long dictation's short LAST chunk — the tail
+// alone, after the speaker finished — is covered: /api/dictate asks for the
+// second opinion on it regardless, TranscribeOptions.confirmSpeech.) And a model that invents with high confidence —
 // not seen in 100+ silent runs, but it is the reason the level check exists
 // where the server can afford it.
 
@@ -97,7 +99,8 @@ export const SILENT_PEAK_DB = -60;
  */
 export const ECHO_MIN_WORDS = 2;
 
-export type GuardReason = "silent_level" | "no_words" | "prompt_echo" | "low_confidence" | "no_speech_prob";
+/** "unconfirmed": the caller asked for a second opinion regardless (TranscribeOptions.confirmSpeech). */
+export type GuardReason = "silent_level" | "no_words" | "prompt_echo" | "low_confidence" | "no_speech_prob" | "unconfirmed";
 export type GuardSignal = "logprobs" | "segments" | "none";
 
 /** What the second transcriber said about a suspect clip. */

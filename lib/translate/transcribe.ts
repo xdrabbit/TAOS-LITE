@@ -59,6 +59,16 @@ export interface TranscribeOptions {
   /** Upstream timeout for this caller. Defaults to TRANSCRIBE_TIMEOUT_MS. */
   timeoutMs?: number;
   /**
+   * Take the silence guard's second opinion even when the transcriber sounds
+   * sure. For clips that are probably silence, where a confident invention
+   * would otherwise pass: /api/dictate sets it on the short LAST chunk of a
+   * long dictation (the second or two after the speaker finished). Seen
+   * 2026-12-01 on an iPhone: under a second of tail silence came back
+   * "Vercel" and was stitched onto a story. Costs one ~400 ms call, on those
+   * clips only.
+   */
+  confirmSpeech?: boolean;
+  /**
    * The transcription model for this call. Omit it and every caller gets
    * defaultTranscribeModel(), which is what all of them used before this
    * option existed. Only /api/translate's auto path passes one (see
@@ -259,6 +269,7 @@ export async function transcribeAudioDetailed(
     new Promise<null>((resolve) => setTimeout(() => resolve(null), LEVEL_WAIT_MS))
   ]);
   let guard = judgeTranscript({ text, payload, prompt, peakDb });
+  if (options.confirmSpeech && !guard.noSpeech && !guard.suspect) guard = { ...guard, suspect: true, reason: "unconfirmed" };
   // Low confidence alone is a suspicion (one token's logprob is as much
   // about spelling as about sound). Ask a second model; drop the transcript
   // only if it hears nothing either. Costs ~400 ms, on suspect turns only.

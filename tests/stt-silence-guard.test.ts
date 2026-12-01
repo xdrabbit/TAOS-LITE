@@ -469,6 +469,40 @@ describe("transcribeAudio(), with the provider's real answers", () => {
     expect(calls.map((f) => f.get("model"))).toEqual(["gpt-4o-transcribe", "gpt-4o-mini-transcribe"]);
   });
 
+  it("confirmSpeech: a CONFIDENT word from a short silent tail is dropped when the second model hears nothing", async () => {
+    const { transcribeAudioDetailed } = await load();
+    // 2026-12-01: under a second of silence after an iPhone dictation came back "Vercel", confidently.
+    answers["gpt-4o-transcribe"] = { text: "Vercel", logprobs: [{ logprob: -0.2 }, { logprob: -0.1 }] };
+    answers["gpt-4o-mini-transcribe"] = { text: "" };
+    const plain = await transcribeAudioDetailed("k", clip(), { sourceLabel: "English" });
+    expect(plain.text).toBe("Vercel"); // without the option it passes, as it did
+    calls = [];
+    const out = await transcribeAudioDetailed("k", clip(), { sourceLabel: "English", confirmSpeech: true });
+    expect(out.text).toBe("");
+    expect(out.guard).toMatchObject({ noSpeech: true, reason: "unconfirmed", second: "no_speech" });
+    expect(calls.map((f) => f.get("model"))).toEqual(["gpt-4o-transcribe", "gpt-4o-mini-transcribe"]);
+  });
+
+  it("confirmSpeech: real speech in the tail is kept when the second model hears it too", async () => {
+    const { transcribeAudioDetailed } = await load();
+    answers["gpt-4o-transcribe"] = byId("normal-speech-en").payload;
+    answers["gpt-4o-mini-transcribe"] = { text: "Something." };
+    const out = await transcribeAudioDetailed("k", clip(), { sourceLabel: "English", confirmSpeech: true });
+    expect(out.text).toBe(byId("normal-speech-en").payload.text.trim());
+    expect(out.guard).toMatchObject({ noSpeech: false, second: "speech" });
+  });
+
+  it("confirmSpeech never adds a call for what is already dropped, or already empty", async () => {
+    const { transcribeAudioDetailed } = await load();
+    answers["gpt-4o-transcribe"] = byId("room-tone#1").payload; // "Spoken English." — a prompt echo
+    expect((await transcribeAudioDetailed("k", clip(), { sourceLabel: "English", confirmSpeech: true })).text).toBe("");
+    expect(calls).toHaveLength(1);
+    calls = [];
+    answers["gpt-4o-transcribe"] = { text: "" };
+    expect((await transcribeAudioDetailed("k", clip(), { confirmSpeech: true })).text).toBe("");
+    expect(calls).toHaveLength(1);
+  });
+
   it("the second opinion is asked once, never a third model, even when it is unsure itself", async () => {
     const { transcribeAudioDetailed } = await load();
     answers["gpt-4o-transcribe"] = byId("quiet-one-word").payload;
