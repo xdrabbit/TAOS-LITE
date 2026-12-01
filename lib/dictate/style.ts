@@ -56,6 +56,13 @@ export const DICTATE_CHUNK_MS = HOME_CHUNK_MS;
  */
 export const DICTATE_MAX_CHUNKS = 12;
 /**
+ * A long dictation's LAST chunk shorter than this is usually the second or two
+ * after the speaker finished: probably silence, where the transcriber can
+ * invent a word with confidence. Its transcript is believed only if the
+ * silence guard's second model hears speech too (TranscribeOptions.confirmSpeech).
+ */
+export const DICTATE_TAIL_CONFIRM_MS = 5_000;
+/**
  * The most the chunk lengths a client reports may add up to: the cap, plus
  * the second or so by which a hard stop can land late. Reported, not
  * measured — the real bounds are the byte cap and the chunk count.
