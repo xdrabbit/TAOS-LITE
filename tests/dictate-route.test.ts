@@ -19,7 +19,8 @@ import {
   DICTATE_MAX_CHUNKS,
   DICTATE_MAX_RECORDING_MS,
   DICTATE_MAX_TEXT_CHARS,
-  DICTATE_MAX_TRANSCRIPT_CHARS
+  DICTATE_MAX_TRANSCRIPT_CHARS,
+  needsTailConfirmation
 } from "@/lib/dictate/style";
 import { HOME_CHUNK_MS, serializePrior } from "@/lib/translate/longTurn";
 import { dictateEnabled, dictateVisibleTo, HELD_BACK_V1 } from "@/lib/release";
@@ -398,10 +399,13 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     transcript = "and that is the end";
     completion = "The whole thing, written up.";
     const res = await post(
-      last([
-        { text: "it starts here", ms: DICTATE_CHUNK_MS },
-        { text: "it goes on", ms: DICTATE_CHUNK_MS }
-      ])
+      last(
+        [
+          { text: "it starts here", ms: DICTATE_CHUNK_MS },
+          { text: "it goes on", ms: DICTATE_CHUNK_MS }
+        ],
+        { chunk_ms: "5000" } // five words in five seconds: speech, not a sparse tail
+      )
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -439,9 +443,34 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     expect(sttCalls()).toHaveLength(2);
   });
 
-  it("a long last chunk, and a one-recording dictation, are transcribed once as before", async () => {
-    transcript = "and that is the end";
+  it("a LONGER silent tail with one invented word is confirmed too (6.6 s → 'Vercel', the second sighting)", async () => {
+    transcript = "Vercel";
+    transcriptFor = { "gpt-4o-mini-transcribe": "" };
+    const res = await post(last([{ text: "waiting for breakfast.", ms: DICTATE_CHUNK_MS }], { chunk_ms: "6600" }));
+    expect((await res.json()).raw).toBe("waiting for breakfast.");
+    expect(sttCalls()).toHaveLength(2);
+  });
+
+  it("a long last chunk FULL of speech is transcribed once — no second call", async () => {
+    transcript = Array.from({ length: 160 }, (_, i) => `word${i}`).join(" "); // 160 words in 60 s
     await post(last([{ text: "it starts here", ms: DICTATE_CHUNK_MS }])); // chunk_ms 60000
+    expect(sttCalls()).toHaveLength(1);
+  });
+
+  it("needsTailConfirmation: short, or fewer words than seconds", () => {
+    expect(needsTailConfirmation("Thanks, bye.", 1500)).toBe(true);
+    expect(needsTailConfirmation("Vercel", 6600)).toBe(true);
+    expect(needsTailConfirmation("one two three four five six seven", 6600)).toBe(false);
+    expect(needsTailConfirmation("", 270_000)).toBe(true);
+  });
+
+  it("a long last chunk, and a one-recording dictation, are transcribed once as before", async () => {
+    transcript = Array.from({ length: 150 }, () => "and that is the end").join(" ");
+    await post(last([{ text: "it starts here", ms: DICTATE_CHUNK_MS }])); // chunk_ms 60000, ~12 words/s
+    expect(sttCalls()).toHaveLength(1);
+    calls = [];
+    transcript = "a short one-recording dictation";
+    await post(audioRequest());
     expect(sttCalls()).toHaveLength(1);
   });
 

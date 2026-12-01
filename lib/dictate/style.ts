@@ -56,12 +56,24 @@ export const DICTATE_CHUNK_MS = HOME_CHUNK_MS;
  */
 export const DICTATE_MAX_CHUNKS = 12;
 /**
- * A long dictation's LAST chunk shorter than this is usually the second or two
- * after the speaker finished: probably silence, where the transcriber can
- * invent a word with confidence. Its transcript is believed only if the
- * silence guard's second model hears speech too (TranscribeOptions.confirmSpeech).
+ * A long dictation's LAST chunk is often just the silence after the speaker
+ * finished, where the transcriber can invent a word with confidence ("Vercel",
+ * 2026-12-01 — once after under a second, once after 6.6 s). Its transcript is
+ * believed only if the silence guard's second model hears speech too
+ * (TranscribeOptions.confirmSpeech) when the chunk is shorter than
+ * DICTATE_TAIL_CONFIRM_MS, or holds fewer than DICTATE_TAIL_MIN_WORDS_PER_SECOND
+ * words per second of audio. Speech runs ~2.5 words a second; a real
+ * 4.5-minute last chunk is never sparse, so it is transcribed once as before.
  */
 export const DICTATE_TAIL_CONFIRM_MS = 5_000;
+export const DICTATE_TAIL_MIN_WORDS_PER_SECOND = 1;
+
+/** Should a long dictation's last chunk's transcript be confirmed by a second model? */
+export function needsTailConfirmation(text: string, chunkMs: number): boolean {
+  if (chunkMs < DICTATE_TAIL_CONFIRM_MS) return true;
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return words < (chunkMs / 1000) * DICTATE_TAIL_MIN_WORDS_PER_SECOND;
+}
 /**
  * The most the chunk lengths a client reports may add up to: the cap, plus
  * the second or so by which a hard stop can land late. Reported, not
