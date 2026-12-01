@@ -6,6 +6,7 @@ import {
   CALL_SECRET_TTL_SECONDS
 } from "@/lib/call/realtimeSession";
 import { isSupportedLanguageCode } from "@/lib/realtime/languages";
+import { callGrantAllows } from "@/lib/call/grants";
 import { callVisibleTo } from "@/lib/release";
 import { guardSpend } from "@/lib/spendGuard";
 
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // bill — and it stops at the 404 below before OpenAI is called at all.
   const guard = await guardSpend(req);
   const email = guard.ok ? (guard.user?.email ?? null) : null;
-  if (!callVisibleTo(email)) return notFound();
+  if (!callVisibleTo(email) && !(await callGrantAllows(email, "realtime"))) return notFound();
   if (!guard.ok) return guard.response;
 
   const apiKey = process.env.OPENAI_API_KEY?.trim();

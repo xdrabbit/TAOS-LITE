@@ -16,6 +16,23 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Up next (roughly prioritized)
 
+- **Founder-granted /call access — what PR #158 left open.** Built and
+  tested against the route handlers; not yet used by a real client. Open:
+  (1) the migration `supabase/migrations/20261201_call_access_grants.sql` is
+  NOT applied — Tom applies it on his word; until then the panel says access
+  "is not set up on the server yet" and founders + the env allowlist work as
+  before. (2) Nobody has walked it on two phones: Liz grants, a second Google
+  account signs in and opens `/call`, they talk, Liz taps Revocar and the
+  guest's call ends within ~30 s. (3) Every Spanish string in the panel and in
+  the message Liz sends the client is pendiente de revisión por Liz. (4) A
+  client can only make an account with **Continue with Google**, so the grant
+  has to be to the address of their Google account — a client with no Google
+  account cannot use it yet. (5) A signed-out client who taps a room link is
+  bounced home and loses the room; they have to sign in, then tap the link
+  again. (6) Revoke ends the call from the guest's own page; a guest running a
+  tampered page could hold an interpreter session that was already open until
+  OpenAI's 60-minute limit — ending it from the server needs the call id, which
+  only the phone sees today. (added 2026-12-01)
 - **Dictate (`/dictate`) — what PR #145 left open.** Built founders-only;
   not yet used on a phone. Open: Tom/Liz walk it on an iPhone (the mic, Copy
   inside the tap, the share sheet, the Paste button's clipboard prompt); every
@@ -1268,6 +1285,8 @@ blank.
 
 ## /call test pairs: granting and revoking access
 
+- **For a client, a prospect, a one-off guest — use the app, not the env var** (PR #158, 2026-12-01). On `/call`, below Join, founders see **Give call access · Dar acceso a llamadas**: the client's email, an optional note, and 2 hours / 24 hours (default) / 7 days. It lists who has access with the time left and a **Revoke · Revocar** button. No redeploy either way. The grant is to the *account*: the client signs in at taoslite.com with **Continue with Google** using that address, then opens `taoslite.com/call` or the room link. It can be given before they have an account. They get /call only. Revoking, or the time running out, shuts every `/api/call/*` route on the next request and ends a call in progress within about 30 seconds. Rules: `lib/call/grants.ts`; table: `call_access_grants`; log: `vercel logs taos-lite --no-branch | grep taos-call-grant` (grant ids, never addresses).
+- **For a standing test pair, the env var below still works**, unchanged:
 - **Where:** the `CALL_ALLOWLIST_EMAILS` env var in Vercel (project `taos-lite`, Production), read server-only by `isCallAllowlisted()` in `lib/release.ts`.
 - **Format:** addresses separated by commas, e.g. `ana@example.com, ben@example.com`. Case and spaces don't matter. An entry that isn't a single address (`*`, `all`, `@example.com`) is ignored, and an unset or empty list lets nobody in.
 - **To add:** `vercel env rm CALL_ALLOWLIST_EMAILS production`, then `vercel env add CALL_ALLOWLIST_EMAILS production` with the full new list (or edit it in the dashboard), then redeploy. The person signs in with that exact Google address and opens `taoslite.com/call`. There is no nav pill for them.
@@ -1276,6 +1295,19 @@ blank.
 
 ## Shipped
 
+- Founders can give one client account /call access, and take it back
+  (Tom, 2026-12-01, so Liz can talk to a prospect who has no FaceTime). The
+  guest is an ordinary free TAOS account; a founder grants that account /call
+  from a panel at the bottom of the `/call` lobby — email, optional note,
+  2 h / 24 h / 7 d — and revokes it with one button. No env edit, no redeploy,
+  no anonymous guest link. Every server-side /call gate (`realtime`, `ice`,
+  `relay-status`, `usage`, `lag`, `access`) now asks `callVisibleTo(email)`
+  first and an active grant second; founders and `CALL_ALLOWLIST_EMAILS` never
+  touch the database. A grant is /call and nothing else. Revoke takes effect
+  on the next server check, and the page gate re-asks every 30 s so a call in
+  progress ends. `callEnabled()` / `NEXT_PUBLIC_ENABLE_CALL` unchanged.
+  Migration `20261201_call_access_grants.sql` ships as a file, not applied.
+  (built 2026-12-01, PR #158)
 - Dictate — Wispr-style styled dictation, plus a paste-in Decoder
   (`/dictate`, founders only). Tap, talk, tap: clean text back in one of four
   styles (Formal, Professional, Conversational, Casual), in the language

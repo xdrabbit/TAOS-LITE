@@ -21,8 +21,10 @@ export function generateMetadata(): Metadata {
 
 export default function CallPage(): JSX.Element {
   // Founders, plus the outside test pairs on CALL_ALLOWLIST_EMAILS
-  // (lib/release.ts). That list is server-only, so the gate asks
-  // /api/call/access for it. A stranger who taps a forwarded /call?room=XYZ
+  // (lib/release.ts), plus a client account a founder has granted /call to
+  // (lib/call/grants.ts). Neither of the last two is knowable in the browser,
+  // so the gate asks /api/call/access — and keeps asking every 30 s, which is
+  // how revoking a grant ends a call that is already up. A stranger who taps a forwarded /call?room=XYZ
   // link gets bounced home rather than shown a card for a screen they can't
   // have — see FounderGate's `deny`.
   //
@@ -31,7 +33,12 @@ export default function CallPage(): JSX.Element {
   // defending it. Rendering CallShell without an allowed access token buys
   // you a 404 from the only route that spends money.
   return (
-    <FounderGate publicRelease={callEnabled()} deny="home" accessCheck="/api/call/access">
+    <FounderGate
+      publicRelease={callEnabled()}
+      deny="home"
+      accessCheck="/api/call/access"
+      recheckMs={30_000}
+    >
       <CallShell />
     </FounderGate>
   );

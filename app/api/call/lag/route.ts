@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LAG_TAG, lagLabel, lagLogLine, sanitizeLagRecord } from "@/lib/call/lag";
+import { callGrantAllows } from "@/lib/call/grants";
 import { callVisibleTo } from "@/lib/release";
 import { guardSpend } from "@/lib/spendGuard";
 
@@ -30,7 +31,7 @@ interface LagBody {
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const guard = await guardSpend(req);
   const email = guard.ok ? (guard.user?.email ?? null) : null;
-  if (!callVisibleTo(email)) {
+  if (!callVisibleTo(email) && !(await callGrantAllows(email, "lag"))) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   if (!guard.ok) return guard.response;

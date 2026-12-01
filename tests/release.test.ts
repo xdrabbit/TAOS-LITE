@@ -314,6 +314,23 @@ describe("callVisibleTo (founders now, everyone only when the flag ships)", () =
     expect(read("app/api/call/realtime/route.ts")).toContain("callVisibleTo(email)");
   });
 
+  it("lets a founder's grant in only as a SECOND question, on the server", () => {
+    // 2026-12-01: a founder can grant one client account /call and revoke it
+    // (lib/call/grants.ts). That lives in the database, so it cannot be part
+    // of callVisibleTo() — which the browser also calls — and it must never
+    // replace it: the route still asks callVisibleTo(email) first, and the
+    // grant only gets a say when that answered no.
+    const route = read("app/api/call/realtime/route.ts");
+    expect(route).toContain(
+      'if (!callVisibleTo(email) && !(await callGrantAllows(email, "realtime"))) return notFound();'
+    );
+    // Not in lib/release.ts, not in the nav: the grant is unknowable in the
+    // bundle, exactly like CALL_ALLOWLIST_EMAILS.
+    expect(read("lib/release.ts")).not.toContain("call_access_grants");
+    expect(read("lib/release.ts")).not.toContain("lib/call/grants");
+    expect(read("components/TranslatorShell.tsx")).not.toContain("call/grants");
+  });
+
   it("bounces a non-founder home rather than showing them a coming-soon card", () => {
     // /call?room=XYZ links live in people's messages. A stranger who taps a
     // forwarded one should land on TAOS, not on an advert for a screen they
