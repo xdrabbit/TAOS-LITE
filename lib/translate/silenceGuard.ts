@@ -68,7 +68,7 @@
 // Real speech followed by a long silence with an invented tail: the mean is
 // carried by the real words. (A long dictation's short LAST chunk — the tail
 // alone, after the speaker finished — is covered: /api/dictate asks for the
-// second opinion on it regardless, TranscribeOptions.confirmSpeech.) And a model that invents with high confidence —
+// second opinion when it is short or sparse, TranscribeOptions.confirmSpeech.) And a model that invents with high confidence —
 // not seen in 100+ silent runs, but it is the reason the level check exists
 // where the server can afford it.
 
