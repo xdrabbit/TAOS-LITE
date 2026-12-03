@@ -3,7 +3,7 @@
 // and a timeout — not chatCompletion (lib/translateProvider.ts), which has no
 // timeout and defaults to the mini model.
 import { getTranslateModel } from "@/lib/translate/paraphrase";
-import { buildDecoderInstructions, buildDictateInstructions, type PromptExtras } from "./prompt";
+import { buildDecoderInstructions, buildDictateInstructions, transcriptMessage, type PromptExtras } from "./prompt";
 import type { DictateStyle } from "./style";
 import {
   buildLiveInstructions,
@@ -93,13 +93,15 @@ export async function restyle(
   timeoutMs: number = DICTATE_RESTYLE_TIMEOUT_MS,
   extras: PromptExtras = {}
 ): Promise<string> {
-  return complete(
+  const out = await complete(
     apiKey,
     buildDictateInstructions(style, sourceLabel, targetLabel, extras),
-    raw,
+    transcriptMessage(raw),
     false,
     timeoutMs
   );
+  // Should the model echo the wrapper, the tags aren't the speaker's.
+  return out.replace(/^\s*<transcript>\s*/, "").replace(/\s*<\/transcript>\s*$/, "").trim() || out;
 }
 
 /**

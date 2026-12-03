@@ -12,7 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
-import { buildDecoderInstructions, buildDictateInstructions } from "@/lib/dictate/prompt";
+import { buildDecoderInstructions, buildDictateInstructions, transcriptMessage } from "@/lib/dictate/prompt";
 import {
   DICTATE_CHUNK_MS,
   DICTATE_MAX_AUDIO_BYTES,
@@ -254,7 +254,7 @@ describe("a recording — transcribe, then restyle", () => {
     expect(body.response_format).toBeUndefined();
     expect(body.messages).toEqual([
       { role: "system", content: buildDictateInstructions("casual", "English") },
-      { role: "user", content: "um so the meeting is Tuesday no Wednesday" }
+      { role: "user", content: transcriptMessage("um so the meeting is Tuesday no Wednesday") }
     ]);
   });
 
@@ -418,7 +418,7 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     });
     expect(sttCalls()).toHaveLength(1);
     expect(chatCalls()).toHaveLength(1);
-    expect(chatBody().messages[1].content).toBe("it starts here it goes on and that is the end");
+    expect(chatBody().messages[1].content).toBe(transcriptMessage("it starts here it goes on and that is the end"));
     expect(timingLine()).toContain("chunks=3 lost=0");
   });
 
@@ -478,7 +478,7 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     const res = await post(last([{ text: "all of it was in the first chunk", ms: DICTATE_CHUNK_MS }], {}, null));
     expect(res.status).toBe(200);
     expect(sttCalls()).toHaveLength(0);
-    expect(chatBody().messages[1].content).toBe("all of it was in the first chunk");
+    expect(chatBody().messages[1].content).toBe(transcriptMessage("all of it was in the first chunk"));
   });
 
   it("marks a lost chunk where it was lost, and never hands the marker to the model", async () => {
@@ -497,8 +497,8 @@ describe("a long dictation — ten minutes, recorded in chunks", () => {
     expect(body.lost).toBe(1);
     // Each run of speech is written on its own; the marker is placed by code.
     expect(chatCalls()).toHaveLength(2);
-    expect(chatBody(0).messages[1].content).toBe("before the gap");
-    expect(chatBody(1).messages[1].content).toBe("after the gap");
+    expect(chatBody(0).messages[1].content).toBe(transcriptMessage("before the gap"));
+    expect(chatBody(1).messages[1].content).toBe(transcriptMessage("after the gap"));
   });
 
   it("a last chunk that cannot be transcribed is a lost chunk, not a lost dictation", async () => {
@@ -578,7 +578,7 @@ describe("a re-style — JSON in, no transcription", () => {
     expect(chatCalls()).toHaveLength(1);
     expect(chatBody().messages).toEqual([
       { role: "system", content: buildDictateInstructions("casual", "English") },
-      { role: "user", content: "the meeting is Wednesday" }
+      { role: "user", content: transcriptMessage("the meeting is Wednesday") }
     ]);
   });
 
@@ -594,7 +594,7 @@ describe("a re-style — JSON in, no transcription", () => {
     expect(raw.length).toBeGreaterThan(DICTATE_MAX_TEXT_CHARS);
     const res = await post(jsonRequest({ raw, style: "formal", source: "en" }));
     expect(res.status).toBe(200);
-    expect(chatBody().messages[1].content).toBe(raw);
+    expect(chatBody().messages[1].content).toBe(transcriptMessage(raw));
   });
 });
 
