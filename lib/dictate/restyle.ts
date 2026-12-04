@@ -3,6 +3,7 @@
 // and a timeout — not chatCompletion (lib/translateProvider.ts), which has no
 // timeout and defaults to the mini model.
 import { getTranslateModel } from "@/lib/translate/paraphrase";
+import { getDictateModel, rewriteSampling } from "./models";
 import { buildDecoderInstructions, buildDictateInstructions, transcriptMessage, type PromptExtras } from "./prompt";
 import type { DictateStyle } from "./style";
 import {
@@ -46,7 +47,8 @@ async function complete(
   system: string,
   text: string,
   json: boolean,
-  timeoutMs: number
+  timeoutMs: number,
+  model: string = getTranslateModel()
 ): Promise<string> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -55,8 +57,8 @@ async function complete(
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      model: getTranslateModel(),
-      temperature: 0.2,
+      model,
+      ...(model === getTranslateModel() ? { temperature: 0.2 } : rewriteSampling(model)),
       ...(json ? { response_format: { type: "json_object" } } : {}),
       messages: [
         { role: "system", content: system },
@@ -98,7 +100,8 @@ export async function restyle(
     buildDictateInstructions(style, sourceLabel, targetLabel, extras),
     transcriptMessage(raw),
     false,
-    timeoutMs
+    timeoutMs,
+    getDictateModel()
   );
   // Should the model echo the wrapper, the tags aren't the speaker's.
   return out.replace(/^\s*<transcript>\s*/, "").replace(/\s*<\/transcript>\s*$/, "").trim() || out;
