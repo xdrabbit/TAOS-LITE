@@ -16,6 +16,11 @@
 --     unused invites are voided, so nobody new can be let into that history.
 --   * Marking messages read works for a NULL sender (IS DISTINCT FROM).
 
+-- APPLIED to production 2026-12-04, in one transaction with these limits:
+-- fail in seconds rather than wait behind a lock.
+set lock_timeout = '5s';
+set statement_timeout = '30s';
+
 alter table public.taos_lite_chat_threads
   add column if not exists partner_deleted_at timestamptz;
 
