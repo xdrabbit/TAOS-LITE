@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { authHeaders } from "@/lib/authClient";
@@ -27,6 +27,19 @@ import { supabase } from "@/lib/supabase";
 // taps a forwarded one should land on TAOS proper, not on a card advertising
 // a screen they will never get. They get bounced home instead.
 
+/**
+ * The signed-in address of whoever this gate let through, for the screen
+ * inside it. /call's founder-only "Give call access" panel reads it rather
+ * than asking Supabase a second time. Null outside a gate — which is also
+ * what a non-founder amounts to, so a component that only draws for founders
+ * draws nothing when it is rendered on its own.
+ */
+const GateEmailContext = createContext<string | null>(null);
+
+export function useGateEmail(): string | null {
+  return useContext(GateEmailContext);
+}
+
 export interface FounderGateProps {
   children: ReactNode;
   /**
@@ -45,13 +58,26 @@ export interface FounderGateProps {
    * bundle. Omitted, the gate is founders-only, exactly as before.
    */
   accessCheck?: string;
+  /**
+   * Re-ask `accessCheck` this often for someone it let in. /call passes 30 s:
+   * a founder's grant (lib/call/grants.ts) can be revoked or run out while
+   * the call it opened is still up, and this is what ends that call — the
+   * gate closes, CallShell unmounts, and its cleanup hangs up.
+   *
+   * Only a definite "no" closes the gate. A re-ask that cannot reach the
+   * server leaves the call alone: the FIRST ask fails closed, but a phone
+   * that walks through a dead spot mid-conversation has not been revoked.
+   * Founders are never re-asked, because they are never asked.
+   */
+  recheckMs?: number;
 }
 
 export function FounderGate({
   children,
   publicRelease = false,
   deny = "coming-soon",
-  accessCheck
+  accessCheck,
+  recheckMs
 }: FounderGateProps): JSX.Element {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
@@ -110,6 +136,33 @@ export function FounderGate({
 
   const answered = asksServer && serverAnswer?.userId === userId;
   const allowed = clientAllowed || (answered && serverAnswer?.allowed === true);
+  const serverAllowed = answered && serverAnswer?.allowed === true;
+
+  // The standing re-ask (see `recheckMs`). Separate from the first ask above
+  // on purpose: that one owns "Loading…" and fails closed, this one is silent
+  // and only ever turns a yes into a no.
+  useEffect(() => {
+    if (!serverAllowed || !accessCheck || !userId || !recheckMs || recheckMs <= 0) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void (async () => {
+        try {
+          const res = await fetch(accessCheck, {
+            method: "POST",
+            headers: await authHeaders(),
+            cache: "no-store"
+          });
+          if (active && res.status === 404) setServerAnswer({ userId, allowed: false });
+        } catch {
+          // Unreachable is not revoked. Ask again next time.
+        }
+      })();
+    }, recheckMs);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [serverAllowed, accessCheck, userId, recheckMs]);
   const settled = ready && (!asksServer || answered);
 
   // The bounce waits until the gate has its answer: firing it on the first
@@ -128,7 +181,11 @@ export function FounderGate({
   }
 
   if (allowed) {
-    return <>{children}</>;
+    return (
+      <GateEmailContext.Provider value={session?.user?.email ?? null}>
+        {children}
+      </GateEmailContext.Provider>
+    );
   }
 
   if (deny === "home") {

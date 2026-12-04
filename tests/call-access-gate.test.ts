@@ -126,11 +126,111 @@ describe("FounderGate with accessCheck (the /call page)", () => {
   });
 });
 
+describe("FounderGate with recheckMs (a founder's grant can end mid-call)", () => {
+  // lib/call/grants.ts: a client account a founder granted /call to. The
+  // grant can be revoked, or run out, while the call it opened is still up.
+  // The gate re-asks; a definite 404 closes it, which unmounts CallShell, and
+  // CallShell's unmount cleanup is what hangs up.
+  afterEach(() => vi.useRealTimers());
+
+  // Only the interval is faked, and BEFORE the render: the gate registers its
+  // re-ask the moment the first answer lands, and testing-library's own
+  // waiting needs real timeouts.
+  async function open(email: string) {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    currentSession = session(email);
+    fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
+    await renderGate({ deny: "home", accessCheck: "/api/call/access", recheckMs: 30_000 });
+    expect(await screen.findByText("CALL SCREEN")).toBeTruthy();
+  }
+  const letIn = () => open("ana@example.com");
+
+  it("re-asks on the interval and stays open while the answer is still yes", async () => {
+    await letIn();
+    const asked = fetchSpy.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61_000);
+    });
+    expect(fetchSpy.mock.calls.length).toBe(asked + 2);
+    expect(screen.getByText("CALL SCREEN")).toBeTruthy();
+    expect(screen.queryByText("Loading…")).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("closes and bounces home within one interval of a revoke", async () => {
+    await letIn();
+    fetchSpy.mockResolvedValue(new Response(null, { status: 404 }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_500);
+    });
+    expect(screen.queryByText("CALL SCREEN")).toBeNull();
+    expect(replace).toHaveBeenCalledWith("/");
+  });
+
+  it("does NOT drop the call when a re-ask cannot reach the server", async () => {
+    await letIn();
+    fetchSpy.mockRejectedValue(new TypeError("Load failed"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(95_000);
+    });
+    expect(screen.getByText("CALL SCREEN")).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("does not drop the call on a server error either — only a definite no", async () => {
+    await letIn();
+    fetchSpy.mockResolvedValue(new Response(null, { status: 500 }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(65_000);
+    });
+    expect(screen.getByText("CALL SCREEN")).toBeTruthy();
+  });
+
+  it("never asks about a founder, on the interval or otherwise", async () => {
+    await open("lizmariett@gmail.com");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120_000);
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("is what /call passes", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const page = readFileSync(join(process.cwd(), "app", "call", "page.tsx"), "utf8");
+    expect(page).toContain('accessCheck="/api/call/access"');
+    expect(page).toContain("recheckMs={30_000}");
+  });
+});
+
 describe("FounderGate without accessCheck (/video, /fast) is unchanged", () => {
   it("never asks the server, and a non-founder gets the card", async () => {
     currentSession = session("ana@example.com");
     await renderGate({});
     expect(await screen.findByText("Coming soon · Próximamente")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("the gate tells the screen inside it who got in", () => {
+  // /call's founder-only "Give call access" panel draws from this, so it
+  // must be the founder's address inside the gate and nothing outside one.
+  async function renderProbe(props: Record<string, unknown> | null) {
+    const { FounderGate, useGateEmail } = await import("@/components/FounderGate");
+    const Probe = () => createElement("div", null, `EMAIL:${useGateEmail() ?? "none"}`);
+    return render(
+      props ? createElement(FounderGate, props as never, createElement(Probe)) : createElement(Probe)
+    );
+  }
+
+  it("hands a founder's address to its children", async () => {
+    currentSession = session("lizmariett@gmail.com");
+    await renderProbe({ deny: "home", accessCheck: "/api/call/access" });
+    expect(await screen.findByText("EMAIL:lizmariett@gmail.com")).toBeTruthy();
+  });
+
+  it("is null when there is no gate around the component", async () => {
+    await renderProbe(null);
+    expect(screen.getByText("EMAIL:none")).toBeTruthy();
   });
 });

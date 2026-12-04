@@ -233,6 +233,38 @@ const EN = {
   callHangUp: "Hang up",
   callNeedRoom: "Enter or create a room code first.",
 
+  // Founders only (2026-12-01): give one client account /call for a while,
+  // and take it back. The panel sits at the bottom of the lobby
+  // (components/call/CallAccessGrants.tsx). The message the founder COPIES to
+  // send the client is not here — it goes to someone else's phone, so it is
+  // always in both languages (lib/call/grantInvite.ts).
+  // Spanish: every line pendiente de revisión por Liz.
+  callGrantTitle: "Give call access",
+  callGrantBlurb:
+    "Let one client's account use Call for a while. They get Call and nothing else, and you can take it back at any time.",
+  callGrantEmail: "Client's email",
+  callGrantLabel: "Name or note (optional)",
+  callGrantDuration: "For how long",
+  callGrantHours: "{count} hours",
+  callGrantDays: "{count} days",
+  callGrantGive: "Give access",
+  callGrantSaving: "Saving…",
+  callGrantBadEmail: "That is not one email address. Check it and try again.",
+  callGrantFailed: "That did not save. Try again.",
+  callGrantUnavailable: "Call access is not set up on the server yet, so nothing can be given.",
+  callGrantGiven: "Access given. Send them this message:",
+  callGrantNoAccount:
+    "Nobody has a TAOS account with this email yet. The access starts working when they sign up with it.",
+  callGrantCopy: "Copy message",
+  callGrantCopied: "Copied ✓",
+  callGrantActive: "Who has access now",
+  callGrantNone: "Nobody outside the founders has access right now.",
+  callGrantLeftDays: "{days} d {hours} h left",
+  callGrantLeftHours: "{hours} h {minutes} min left",
+  callGrantLeftMinutes: "{minutes} min left",
+  callGrantRevoke: "Revoke",
+  callGrantRevoking: "Revoking…",
+
   // The preflight panel's own chrome. The relay and probe VERDICTS inside it
   // (lib/call/relay.ts, lib/call/relayProbe.ts) are still bilingual English +
   // Spanish and are deliberately not in here: they name Vercel env vars and
@@ -819,6 +851,30 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     callJoin: "Entrar a la llamada",
     callHangUp: "Colgar",
     callNeedRoom: "Primero escribe o crea un código de sala.",
+    // Acceso a llamadas para un cliente (2026-12-01). Cada línea: pendiente de revisión por Liz.
+    callGrantTitle: "Dar acceso a llamadas", // pendiente de revisión por Liz
+    callGrantBlurb: "Deja que la cuenta de un cliente use Llamada por un tiempo. Recibe Llamada y nada más, y se lo puedes quitar cuando quieras.", // pendiente de revisión por Liz
+    callGrantEmail: "Correo del cliente", // pendiente de revisión por Liz
+    callGrantLabel: "Nombre o nota (opcional)", // pendiente de revisión por Liz
+    callGrantDuration: "Por cuánto tiempo", // pendiente de revisión por Liz
+    callGrantHours: "{count} horas", // pendiente de revisión por Liz
+    callGrantDays: "{count} días", // pendiente de revisión por Liz
+    callGrantGive: "Dar acceso", // pendiente de revisión por Liz
+    callGrantSaving: "Guardando…", // pendiente de revisión por Liz
+    callGrantBadEmail: "Eso no es una sola dirección de correo. Revísala e inténtalo otra vez.", // pendiente de revisión por Liz
+    callGrantFailed: "No se guardó. Inténtalo otra vez.", // pendiente de revisión por Liz
+    callGrantUnavailable: "El acceso a llamadas todavía no está configurado en el servidor, así que no se puede dar.", // pendiente de revisión por Liz
+    callGrantGiven: "Acceso dado. Envíale este mensaje:", // pendiente de revisión por Liz
+    callGrantNoAccount: "Todavía nadie tiene una cuenta de TAOS con este correo. El acceso empieza a funcionar cuando se registre con él.", // pendiente de revisión por Liz
+    callGrantCopy: "Copiar mensaje", // pendiente de revisión por Liz
+    callGrantCopied: "Copiado ✓", // pendiente de revisión por Liz
+    callGrantActive: "Quién tiene acceso ahora", // pendiente de revisión por Liz
+    callGrantNone: "Ahora nadie fuera de los fundadores tiene acceso.", // pendiente de revisión por Liz
+    callGrantLeftDays: "Quedan {days} d {hours} h", // pendiente de revisión por Liz
+    callGrantLeftHours: "Quedan {hours} h {minutes} min", // pendiente de revisión por Liz
+    callGrantLeftMinutes: "Quedan {minutes} min", // pendiente de revisión por Liz
+    callGrantRevoke: "Revocar", // pendiente de revisión por Liz
+    callGrantRevoking: "Revocando…", // pendiente de revisión por Liz
 
     callBeforeYouDial: "Antes de llamar",
     callTestConnection: "Probar conexión",

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { callGrantAllows } from "@/lib/call/grants";
 import { callVisibleTo } from "@/lib/release";
 import { guardSpend } from "@/lib/spendGuard";
 import { mintTurnServers } from "@/lib/call/turnMint";
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // to anyone who is not a founder this route does not exist.
   const guard = await guardSpend(req);
   const email = guard.ok ? (guard.user?.email ?? null) : null;
-  if (!callVisibleTo(email)) return notFound();
+  if (!callVisibleTo(email) && !(await callGrantAllows(email, "ice"))) return notFound();
   if (!guard.ok) return guard.response;
 
   const mint = await mintTurnServers(guard.user?.id ?? null);

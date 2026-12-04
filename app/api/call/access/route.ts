@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/authServer";
+import { callGrantAllows } from "@/lib/call/grants";
 import { callVisibleTo } from "@/lib/release";
 
 export const runtime = "nodejs";
@@ -22,7 +23,12 @@ export const maxDuration = 10;
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const user = await getUserFromRequest(req);
-  if (!callVisibleTo(user?.email ?? null)) {
+  const email = user?.email ?? null;
+  // Founders, the public flag and the env allowlist first (no database); a
+  // founder's grant second (lib/call/grants.ts). The page gate re-asks this
+  // every 30 s for the people it let in on a server answer, which is how a
+  // revoked or expired grant ends a call that is already up.
+  if (!callVisibleTo(email) && !(await callGrantAllows(email, "access"))) {
     return NextResponse.json(
       { error: "not_found" },
       { status: 404, headers: { "Cache-Control": "no-store" } }

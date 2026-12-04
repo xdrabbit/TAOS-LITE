@@ -44,6 +44,7 @@ import { useLanguagePair } from "@/lib/translate/useLanguagePair";
 import { isTextOnlyLanguage, TEXT_ONLY_TITLE } from "@/lib/tts/speech";
 import { jsonAuthHeaders } from "@/lib/authClient";
 import { keepWake, onWakeLog } from "@/lib/wakeLock";
+import { CallAccessGrants } from "@/components/call/CallAccessGrants";
 import { copyFor, fill, splitAround, type ChromeCopy, type ChromeKey } from "@/lib/chrome/copy";
 import { ExitHome } from "./ExitHome";
 
@@ -1240,6 +1241,11 @@ export function CallShell(): JSX.Element {
             >
               {c.callJoin}
             </button>
+
+            {/* Founders only (it draws nothing for anyone else): give one
+                client account /call for a while, and take it back. Below
+                Join, because joining is what the lobby is for. */}
+            <CallAccessGrants c={c} />
           </>
         ) : (
           <>
