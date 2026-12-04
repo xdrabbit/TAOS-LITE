@@ -51,13 +51,22 @@ export const accountDeps: AccountDeps = {
     }
   },
 
-  async chatThreadIds(userId) {
-    const { data, error } = await supabaseAdmin
+  async soloChatThreadIds(userId) {
+    const { data: mine, error } = await supabaseAdmin
       .from("taos_lite_chat_members")
       .select("thread_id")
       .eq("user_id", userId);
     fail("chat members", error);
-    return [...new Set(((data ?? []) as Array<{ thread_id: string }>).map((r) => r.thread_id))];
+    const ids = [...new Set(((mine ?? []) as Array<{ thread_id: string }>).map((r) => r.thread_id))];
+    if (ids.length === 0) return [];
+    const { data: others, error: othersErr } = await supabaseAdmin
+      .from("taos_lite_chat_members")
+      .select("thread_id")
+      .in("thread_id", ids)
+      .neq("user_id", userId);
+    fail("chat partners", othersErr);
+    const shared = new Set(((others ?? []) as Array<{ thread_id: string }>).map((r) => r.thread_id));
+    return ids.filter((id) => !shared.has(id));
   },
 
   async walkiePaths(userId) {

@@ -14,7 +14,7 @@ import { supabase } from "@/lib/supabase";
 export interface ChatMessageRow {
   id: string;
   thread_id: string;
-  sender_id: string;
+  sender_id: string | null; // null: sent by an account that was deleted
   kind: "text" | "voice";
   audio_path: string | null;
   body: string;
@@ -202,7 +202,9 @@ export async function markThreadRead(threadId: string): Promise<void> {
     .from("taos_lite_chat_messages")
     .update({ read_at: new Date().toISOString() })
     .eq("thread_id", threadId)
-    .neq("sender_id", myUserId)
+    // A deleted account's messages have sender_id NULL, and NULL <> me is
+    // not true in SQL — so "not mine" is spelled out to include them.
+    .or(`sender_id.is.null,sender_id.neq.${myUserId}`)
     .is("read_at", null);
 }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/authServer";
 import {
-  CHAT_LIST_SOMEONE,
+  CHAT_LIST_DELETED, CHAT_LIST_SOMEONE,
   partnerDisplayName,
   sortThreads,
   threadPreview,
@@ -74,11 +74,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   const { data: threadRows, error: threadErr } = await supabaseAdmin
     .from("taos_lite_chat_threads")
-    .select("id, created_at")
+    .select("id, created_at, partner_deleted_at")
     .in("id", threadIds);
   if (threadErr) {
     return NextResponse.json({ error: "Could not open your chats." }, { status: 502 });
   }
+  const partnerDeleted = new Set(
+    (threadRows ?? []).filter((t) => t.partner_deleted_at).map((t) => t.id as string)
+  );
   const createdAt = new Map(
     (threadRows ?? []).map((t) => [t.id as string, t.created_at as string])
   );
@@ -142,7 +145,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       // preview below is resolved with the one from THIS thread.
       myLang: (me?.lang as string) ?? "en",
       partnerLang: (partner?.lang as string | undefined) ?? null,
-      partnerName: partner ? names.get(partner.user_id as string) ?? CHAT_LIST_SOMEONE : null,
+      partnerName: partner
+        ? names.get(partner.user_id as string) ?? CHAT_LIST_SOMEONE
+        : partnerDeleted.has(threadId)
+          ? CHAT_LIST_DELETED
+          : null,
       preview: threadPreview(last, user.id),
       // An empty thread still has to sort somewhere, and the moment it was
       // started is the honest answer — it is the only thing that happened.

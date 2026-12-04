@@ -15,7 +15,7 @@ function fakeDeps(over: Partial<AccountDeps> = {}) {
         "chat-voice:t2": []
       })[`${bucket}:${folder}`] ?? []),
     removeObjects: async (bucket, paths) => void log.push(`rm ${bucket} ${paths.join(",")}`),
-    chatThreadIds: async () => ["t1", "t2"],
+    soloChatThreadIds: async () => ["t1", "t2"],
     walkiePaths: async () => ["room/x.rec.webm"],
     deleteEmailRows: async (email) => void log.push(`email ${email}`),
     deleteAuthUser: async (id) => void log.push(`auth ${id}`),
@@ -82,7 +82,7 @@ vi.mock("@/lib/account/deps", () => ({
     cancelSubscription: async () => {},
     listFolder: async () => [],
     removeObjects: async () => {},
-    chatThreadIds: async () => [],
+    soloChatThreadIds: async () => [],
     walkiePaths: async () => [],
     deleteEmailRows: async () => {},
     deleteAuthUser: async (id: string) => void deleted.push(id)

@@ -48,6 +48,8 @@ export const CHAT_LIST_WAITING = "Waiting for someone · Esperando a alguien";
 
 /** A partner whose account carries no name and no email we can read. */
 export const CHAT_LIST_SOMEONE = "Someone · Alguien";
+/** The partner deleted their account; the conversation stays with you. */
+export const CHAT_LIST_DELETED = "Deleted account · Cuenta eliminada";
 
 /** A thread with a second person in it and nothing said yet. */
 export const CHAT_LIST_NO_MESSAGES = "No messages yet · Aún no hay mensajes";
@@ -147,7 +149,7 @@ export function threadRowLabel(partnerName: string | null): string {
 
 /** Just enough of a message row to preview it. */
 export interface ChatPreviewMessage {
-  sender_id: string;
+  sender_id: string | null; // null: a deleted account
   kind: "text" | "voice";
   body: string;
   body_translated: string | null;

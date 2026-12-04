@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/authServer";
 import {
-  CHAT_JOIN_FULL,
+  CHAT_JOIN_FULL, CHAT_PARTNER_DELETED,
   inviteExpiry,
   inviteUrl,
   newInviteToken
@@ -101,6 +101,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     if ((count ?? 0) >= 2) {
       return NextResponse.json({ error: CHAT_JOIN_FULL, threadId }, { status: 409 });
+    }
+    // The partner deleted their account: this thread holds a conversation
+    // with them, and nobody new may be let into it.
+    const { data: closed, error: closedErr } = await supabaseAdmin
+      .from("taos_lite_chat_threads")
+      .select("partner_deleted_at")
+      .eq("id", threadId)
+      .maybeSingle();
+    if (closedErr) {
+      return NextResponse.json({ error: "Could not open your chat." }, { status: 502 });
+    }
+    if (closed?.partner_deleted_at) {
+      return NextResponse.json({ error: CHAT_PARTNER_DELETED, threadId }, { status: 409 });
     }
   } else {
     const { data: thread, error: threadErr } = await supabaseAdmin

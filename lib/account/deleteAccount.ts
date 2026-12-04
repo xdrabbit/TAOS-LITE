@@ -5,7 +5,9 @@
 // the live schema (checked 2026-12-04): every user table references
 // auth.users ON DELETE CASCADE (or SET NULL where the row is shared:
 // chat invites' accepted_by, interpreter context, review flagged_by), and
-// taos_lite_chat_purge_trg deletes every chat thread the person was in.
+// taos_lite_chat_purge_trg deletes the chat threads ONLY they were in; a
+// thread someone else is in stays with that person, whole
+// (20261204_chat_keep_on_account_delete.sql).
 //
 // What it CANNOT do, and this file does first:
 //   1. Stripe — cancel a live subscription, so a deleted account isn't billed.
@@ -13,8 +15,9 @@
 //      as the law requires (the privacy policy says so).
 //   2. Storage — rows cascade, objects don't (Supabase refuses SQL deletes on
 //      storage.objects). Review clips and video uploads live under
-//      `<user_id>/`; chat voice under `<thread_id>/` for each thread the purge
-//      trigger is about to delete; Taokie audio under paths on their rows.
+//      `<user_id>/`; chat voice under `<thread_id>/` for each thread nobody
+//      else is in (the ones the purge trigger deletes — a shared thread keeps
+//      its voice notes, both sides'); Taokie audio under paths on their rows.
 //   3. Two tables keyed by email with no link to the account: taos_leads and
 //      call_access_grants.
 //   4. Then the auth user, which cascades the rest.
@@ -34,7 +37,8 @@ export interface AccountDeps {
   /** Full paths of the files directly inside `folder` (no recursion). */
   listFolder(bucket: string, folder: string): Promise<string[]>;
   removeObjects(bucket: string, paths: string[]): Promise<void>;
-  chatThreadIds(userId: string): Promise<string[]>;
+  /** Threads this person is the ONLY member of — the ones that get deleted. */
+  soloChatThreadIds(userId: string): Promise<string[]>;
   walkiePaths(userId: string): Promise<string[]>;
   deleteEmailRows(email: string): Promise<void>;
   deleteAuthUser(userId: string): Promise<void>;
@@ -80,7 +84,7 @@ export async function deleteAccount(
     targets.push([REVIEW_BUCKET, await deps.listFolder(REVIEW_BUCKET, user.id)]);
     targets.push([REVIEW_BUCKET, await deps.listFolder(REVIEW_BUCKET, `${user.id}/parts`)]);
     targets.push([VIDEO_BUCKET, await deps.listFolder(VIDEO_BUCKET, user.id)]);
-    for (const threadId of await deps.chatThreadIds(user.id)) {
+    for (const threadId of await deps.soloChatThreadIds(user.id)) {
       targets.push([CHAT_VOICE_BUCKET, await deps.listFolder(CHAT_VOICE_BUCKET, threadId)]);
     }
     targets.push([WALKIE_BUCKET, await deps.walkiePaths(user.id)]);
