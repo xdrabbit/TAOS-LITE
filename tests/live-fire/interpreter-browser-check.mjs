@@ -119,7 +119,7 @@ const app = spawn("node", ["node_modules/next/dist/bin/next", "dev", "--port", S
     NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${FAKE_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key",
     SUPABASE_SERVICE_ROLE_KEY: "fake-service-role-key",
-    NEXT_PUBLIC_FOUNDER_EMAILS: FOUNDER,
+    TAOS_FOUNDER_EMAILS: FOUNDER,
     NEXT_TELEMETRY_DISABLED: "1"
   },
   stdio: ["ignore", "pipe", "pipe"],

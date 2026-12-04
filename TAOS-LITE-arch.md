@@ -56,8 +56,9 @@ routes answer 404. No tutor or study route is founder-gated; founders only
 skip the meters (tutor minutes and the lesson-generation cap). See
 `CLAUDE.md`, "Tutor and Study: who can reach what".
 
-Founders are hardcoded in `lib/release.ts` plus optional
-`NEXT_PUBLIC_FOUNDER_EMAILS`. Do not copy addresses into cards or logs.
+Founders come from the server-only `TAOS_FOUNDER_EMAILS` (since 2026-12-04;
+they used to be hardcoded and shipped to every browser). Browsers ask
+`POST /api/founder`. Do not copy addresses into cards or logs.
 
 ### Navigation (production)
 

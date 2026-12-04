@@ -24,7 +24,7 @@ import {
   type TabletopSessionSummary,
   type TabletopSessionTally
 } from "@/lib/tabletop/metrics";
-import { isFounder, tabletopAutoVisibleTo } from "@/lib/release";
+import { askFounder } from "@/lib/founderClient";
 import { createTagStream, type TagVerdict } from "@/lib/tabletop/autoDetect";
 import { createLongPress, paneAction, type PaneAction } from "@/lib/tabletop/paneTap";
 import { supabase } from "@/lib/supabase";
@@ -44,7 +44,6 @@ import { authHeaders, jsonAuthHeaders } from "@/lib/authClient";
 import { copyFor } from "@/lib/chrome/copy";
 import { JumpToTail, useFollowTail, type FollowTail } from "./FollowTail";
 import { ExitHome } from "./ExitHome";
-import { interpreterVisibleTo } from "@/lib/interpreter/flag";
 import { STABLE_ENGINES, type InterpreterEngine } from "@/lib/interpreter/engine";
 import { InterpreterMode } from "./tabletop/InterpreterMode";
 
@@ -295,9 +294,10 @@ export function TabletopShell({
   // else — and never gets the chips or the card.
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
+    void supabase.auth.getSession().then(async ({ data }) => {
+      // Founder-ness comes from the server now (lib/founderClient.ts).
+      const isF = data.session ? await askFounder() : false;
       if (!active) return;
-      const isF = isFounder(data.session?.user?.email);
       setFounder(isF);
       let stored: string | null = null;
       try {
@@ -306,8 +306,9 @@ export function TabletopShell({
         /* private mode */
       }
       setBrain(resolveBrain({ founder: isF, stored, envDefault: defaultBrain }));
-      setAutoAllowed(tabletopAutoVisibleTo(data.session?.user?.email, autoEnabled));
-      setInterpreterAllowed(interpreterVisibleTo(data.session?.user?.email, interpreterEnabled));
+      // tabletopAutoVisibleTo / interpreterVisibleTo, with the server's answer.
+      setAutoAllowed(autoEnabled && isF);
+      setInterpreterAllowed(interpreterEnabled && isF);
       if (isF) setLastSession(readLastSession());
     });
     return () => {

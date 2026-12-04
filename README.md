@@ -120,7 +120,8 @@ For voice playback: `ELEVENLABS_API_KEY` (default engine) and/or the OpenAI key 
 Release flags (`lib/release.ts`; off unless `1` / `true`): `NEXT_PUBLIC_ENABLE_TUTOR`,
 `NEXT_PUBLIC_ENABLE_STUDY`, `NEXT_PUBLIC_ENABLE_CALL`, `NEXT_PUBLIC_ENABLE_FAST`,
 `NEXT_PUBLIC_ENABLE_FAST_MIC`, `NEXT_PUBLIC_ENABLE_ONDEVICE_STT`, plus
-`NEXT_PUBLIC_FOUNDER_EMAILS` and the server-only `CALL_ALLOWLIST_EMAILS`.
+the server-only `TAOS_FOUNDER_EMAILS` (required; browsers ask `POST /api/founder`)
+and the server-only `CALL_ALLOWLIST_EMAILS`.
 Changing any of them is a product decision; update the matching test in the
 same PR.
 

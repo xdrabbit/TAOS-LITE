@@ -175,7 +175,9 @@ describe("the gate — founders only, and the flag is off", () => {
 
   it("is one question asked by the page, the nav tile and the route", () => {
     expect(read("app/dictate/page.tsx")).toContain("<FounderGate publicRelease={dictateEnabled()} deny=\"home\">");
-    expect(read("components/TranslatorShell.tsx")).toContain("dictateVisibleTo(email)");
+    // Browser half of dictateVisibleTo, with the server's founder answer
+    // (the founder list is server-only since 2026-12-04).
+    expect(read("components/TranslatorShell.tsx")).toContain("const dictateVisible = dictateEnabled() || founder;");
     expect(read("components/TranslatorShell.tsx")).toContain("{dictateVisible ? (");
     expect(read("app/api/dictate/route.ts")).toContain("dictateVisibleTo(email)");
   });

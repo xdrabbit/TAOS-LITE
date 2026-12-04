@@ -74,14 +74,8 @@ import {
   type ContextStore
 } from "@/lib/translate/context";
 import { canSpeak, languageNative } from "@/lib/languages/catalog";
-import {
-  callVisibleTo,
-  dictateVisibleTo,
-  fastVisibleTo,
-  isFounder,
-  studyEnabled,
-  tutorEnabled
-} from "@/lib/release";
+import { callEnabled, dictateEnabled, fastEnabled, studyEnabled, tutorEnabled } from "@/lib/release";
+import { useFounder } from "@/lib/founderClient";
 import { keepWake } from "@/lib/wakeLock";
 import { BUILD_LABEL } from "@/lib/version";
 import { authHeaders } from "@/lib/authClient";
@@ -303,11 +297,14 @@ export function TranslatorShell({
   maxTurnFreeMs?: number;
 }): JSX.Element {
   const subscriber = isSubscriber(profile);
+  // Asked of the server (lib/founderClient.ts): the founder list is not in
+  // the browser any more. False until it answers.
+  const founder = useFounder();
   // This user's cap. The long turn is a paid benefit: a subscriber (the
   // profile fields the Stripe webhook writes — active or comp) or a founder
   // gets `maxTurnMs`; a free or trial user, and anyone whose profile did not
   // load, gets `maxTurnFreeMs`.
-  const turnCapMs = homeTurnCapMs(subscriber || isFounder(email), maxTurnMs, maxTurnFreeMs);
+  const turnCapMs = homeTurnCapMs(subscriber || founder, maxTurnMs, maxTurnFreeMs);
   // T-30s / T-10s before THIS user's cap, of the WHOLE turn, not of a chunk
   // (lib/translate/recorder.ts): a free turn glows at 4:30, a paid one at 9:30.
   const rampWin = rampWindows(turnCapMs);
@@ -412,7 +409,6 @@ export function TranslatorShell({
 
   // v1 release gate: Call and Video links only render for founders
   // (lib/release.ts — the pages themselves are wrapped in FounderGate too).
-  const founder = isFounder(email);
   const engineChoices: Engine[] =
     googleTtsEnabled && founder
       ? [...BASE_ENGINE_CHOICES, "google"]
@@ -420,12 +416,14 @@ export function TranslatorShell({
   // /call asks its own question rather than reusing `founder`: it is founders
   // OR everyone, once NEXT_PUBLIC_ENABLE_CALL ships it, and the nav must not
   // be the surface that forgets the second half.
-  const callVisible = callVisibleTo(email);
+  // In the browser callVisibleTo()'s allowlist half was always false, so the
+  // nav keeps showing /call to founders and, once shipped, everyone.
+  const callVisible = callEnabled() || founder;
   // Same shape as callVisible, and for the same reason: /fast is founders OR
   // everyone once NEXT_PUBLIC_ENABLE_FAST ships it.
-  const fastVisible = fastVisibleTo(email);
+  const fastVisible = fastEnabled() || founder;
   // /dictate, on the same two-function shape (lib/release.ts).
-  const dictateVisible = dictateVisibleTo(email);
+  const dictateVisible = dictateEnabled() || founder;
 
   // Which tile in the launcher is the screen you are already on. The header
   // only renders on "/" today, so this is "/" every time — it is read from the

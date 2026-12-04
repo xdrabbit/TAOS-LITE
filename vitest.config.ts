@@ -13,6 +13,9 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL(".", import.meta.url)) }
   },
   test: {
-    include: ["tests/**/*.test.ts"]
+    include: ["tests/**/*.test.ts"],
+    // The founder list is a server-only env var since 2026-12-04
+    // (lib/release.ts); the suites that exercise founder paths need it set.
+    env: { TAOS_FOUNDER_EMAILS: "xdrabbit@gmail.com,lizmariett@gmail.com" }
   }
 });

@@ -175,7 +175,7 @@ const dev = spawn("node", ["node_modules/next/dist/bin/next", "dev", "--port", A
   // Detached, so shutdown can take the whole process GROUP down: `next dev`
   // forks a worker that survives killing the parent.
   detached: true,
-  env: { ...process.env, NEXT_PUBLIC_FOUNDER_EMAILS: FOUNDER }
+  env: { ...process.env, TAOS_FOUNDER_EMAILS: FOUNDER }
 });
 let chrome = null;
 const shutdown = () => {

@@ -261,7 +261,8 @@ describe("the shell wiring", () => {
   });
 
   it("the toggle shows only behind the gate, ON by default", () => {
-    expect(shell).toContain("setAutoAllowed(tabletopAutoVisibleTo(data.session?.user?.email, autoEnabled))");
+    // tabletopAutoVisibleTo's rule, with founder-ness asked of the server.
+    expect(shell).toContain("setAutoAllowed(autoEnabled && isF)");
     expect(shell).toContain("{autoAllowed && engine === \"live\" ? (");
     expect(shell).toMatch(/const \[autoOn, setAutoOn\] = useState\(true\)/);
   });

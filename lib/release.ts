@@ -345,22 +345,27 @@ export function onDeviceSttEnabled(): boolean {
   return flag === "1" || flag === "true";
 }
 
-// Founders keep using everything. Tom and Liz are hardcoded; add anyone else
-// via NEXT_PUBLIC_FOUNDER_EMAILS in Vercel — comma-separated, no code change
-// needed, just an env edit + redeploy.
-const FOUNDER_EMAILS = ["xdrabbit@gmail.com", "lizmariett@gmail.com"];
-
-export function founderEmails(extra: string | undefined): Set<string> {
-  const fromEnv = (extra ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return new Set([...FOUNDER_EMAILS, ...fromEnv]);
+// Founders keep using everything. The list is SERVER-ONLY (2026-12-04):
+// TAOS_FOUNDER_EMAILS in Vercel, comma-separated. It used to be a constant
+// here plus NEXT_PUBLIC_FOUNDER_EMAILS — and since every page imports this
+// file, both addresses shipped to every visitor's browser. A variable without
+// the NEXT_PUBLIC_ prefix never reaches the bundle (same as
+// CALL_ALLOWLIST_EMAILS below), so in the BROWSER isFounder() is always
+// false: screens ask POST /api/founder instead (lib/founderClient.ts).
+// Unset on the server means nobody is a founder — every founder surface
+// closes, which is loud on purpose. Set it before deploying.
+export function founderEmails(raw: string | undefined = process.env.TAOS_FOUNDER_EMAILS): Set<string> {
+  return new Set(
+    (raw ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  );
 }
 
 export function isFounder(email: string | null | undefined): boolean {
   if (!email) return false;
-  return founderEmails(process.env.NEXT_PUBLIC_FOUNDER_EMAILS).has(email.trim().toLowerCase());
+  return founderEmails().has(email.trim().toLowerCase());
 }
 
 // /call's OUTSIDE TEST PAIRS — a named, revocable list of people who may reach
