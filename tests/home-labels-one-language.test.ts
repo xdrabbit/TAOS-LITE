@@ -170,6 +170,8 @@ const KEYS: ChromeKey[] = [
   "flipTitle",
   "play",
   "playAria",
+  "more",
+  "moreAria",
   "trialLeft",
   "trialLeftOne",
   "trialUsedUp",
@@ -281,11 +283,20 @@ for (const phone of PHONES) {
       // The header #83 shipped: owner's word, listener's language name.
       expect(screen.getByText(new RegExp(`^${mine.translationLabel} · `))).toBeTruthy();
 
+      const play = screen.getByRole("button", { name: mine.playAria });
+      expect(play.textContent).toContain(mine.play);
+      // Flip sits behind More since 2026-12-05 (components/ResultActions.tsx);
+      // More and the sheet it opens read in the owner's language too.
+      const more = screen.getByRole("button", { name: mine.moreAria });
+      expect(more.textContent).toContain(mine.more);
+      expectNoneOfTheirs();
+      await act(async () => {
+        fireEvent.click(more);
+      });
       const flip = screen.getByRole("button", { name: mine.flipAria });
       expect(flip.textContent).toContain(mine.flip);
       expect(flip.getAttribute("title")).toBe(mine.flipTitle);
-      const play = screen.getByRole("button", { name: mine.playAria });
-      expect(play.textContent).toContain(mine.play);
+      expect(screen.getByRole("button", { name: mine.share }).textContent).toContain(mine.share);
 
       expectNoneOfTheirs();
     });
