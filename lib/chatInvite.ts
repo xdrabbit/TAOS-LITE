@@ -154,6 +154,11 @@ export const CHAT_JOIN_EXPIRED =
   "This link has expired. Ask for a new one. · " +
   "Este enlace caducó. Pide uno nuevo.";
 
+/** Inviting into a chat whose partner deleted their account. */
+export const CHAT_PARTNER_DELETED =
+  "This person deleted their account, so nobody else can join this chat. · " +
+  "Esta persona eliminó su cuenta, así que nadie más puede unirse a este chat.";
+
 export const CHAT_JOIN_FULL =
   "That chat already has two people in it. · " +
   "Ese chat ya tiene dos personas.";
