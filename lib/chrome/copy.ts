@@ -77,6 +77,14 @@ const EN = {
   // The result card's "More" button and the sheet it opens (Flip, Redo, Share).
   more: "More",
   moreAria: "More actions",
+  // History → Reload (2026-12-05): a past turn put back on the home card.
+  // {when} is the turn's own date and time.
+  reloadedFrom: "From history · {when}",
+  reloadGone: "That turn is no longer in your history.",
+  reloadFailed: "Could not reload that turn. Try again.",
+  reloadBusy: "Finish the current turn first.",
+  // After "Redo · " on the second answer of a reloaded turn with no recording.
+  reloadFromText: "from the saved text",
   // The free-trial banner. {count} is a slot, not a seam (see fill below);
   // the singular is its own key because a language may change more than the
   // noun when there is only one left — Spanish changes the verb too.
@@ -668,6 +676,11 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     share: "Compartir",
     more: "Más", // pendiente de revisión por Liz
     moreAria: "Más acciones", // pendiente de revisión por Liz
+    reloadedFrom: "Del historial · {when}", // pendiente de revisión por Liz
+    reloadGone: "Ese turno ya no está en tu historial.", // pendiente de revisión por Liz
+    reloadFailed: "No se pudo recargar ese turno. Inténtalo de nuevo.", // pendiente de revisión por Liz
+    reloadBusy: "Termina primero el turno actual.", // pendiente de revisión por Liz
+    reloadFromText: "del texto guardado", // pendiente de revisión por Liz
     trialLeft: "Gratis · quedan {count} traducciones este mes",
     trialLeftOne: "Gratis · queda 1 traducción este mes",
     trialUsedUp: "Se acabaron las traducciones de este mes",

@@ -193,9 +193,11 @@ describe("the result card cannot be wider than the phone", () => {
   });
 
   it("hands over the same handlers, behind the same conditions as before", () => {
-    expect(card).toMatch(/onFlip=\{autoDetect \? undefined : flipLast\}/);
+    // Flip hides under auto-detect for a spoken turn; a turn reloaded from
+    // History has a known direction and keeps it (tests/history-reload.test.ts).
+    expect(card).toMatch(/onFlip=\{autoDetect && !reloaded \? undefined : flipLast\}/);
     expect(card).toMatch(/flipDisabled=\{processing\}/);
-    expect(card).toMatch(/onRedo=\{reviewId && !textOnlyTarget \? \(\) => void redoLast\(\) : undefined\}/);
+    expect(card).toMatch(/onRedo=\{\(reviewId \|\| reloaded\) && !textOnlyTarget \? \(\) => void redoLast\(\) : undefined\}/);
     expect(card).toMatch(/onShare=\{textOnlyTarget \? undefined : \(\) => void shareTranslationAudio\(\)\}/);
     expect(card).toMatch(/shareDisabled=\{isAudioFetching\}/);
     expect(card).toMatch(/blessAudio\(\);\s*void speak\(translation\);/);

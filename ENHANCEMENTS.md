@@ -1276,6 +1276,34 @@ blank.
 
 ## Shipped
 
+- History → Reload · Recargar: put any past turn back on the home card —
+  Tom (2026-12-05): go into History, pick any conversation, and reload it
+  into the main screen to hear it again, or re-translate / re-voice it — flip
+  it into the other voice, or redo it when it was translated wrong. Every
+  History row has a 48 px **Reload · Recargar** button; tapping it closes
+  History and fills the card exactly as if the turn had just happened
+  (translation, HEARD, direction; the pills move to the turn's two languages),
+  with a "From history · <date>" line. Play, Flip, Redo and Share then work
+  on it. Reloading by itself translates nothing, speaks nothing, saves no row
+  and takes nothing off the free meter. **Where Flip and Redo get the turn
+  from:** the kept recording when there is one — a founder with "Keep my
+  audio for review" on, within the 14 days (`POST /api/review/kept`,
+  `lib/review/kept.ts`) — and then they are the existing audio Flip
+  (`/api/translate`) and the existing Redo (`/api/review/redo`); otherwise
+  the stored TEXT through the typing screen's `POST /api/text-translate`,
+  Flip the other way round, Redo the same way round with both answers shown.
+  A kept clip longer than one chunk (4.5 min) is Redo-only; its Flip uses the
+  text. As on home today, a Flip is a new turn (a new history row, one on the
+  meter) and a Redo saves nothing. Whose row: the id is read again under
+  row-level security before it is loaded, and the kept-clip lookup pins both
+  of its reads to the session's user. Open: not yet tried on a phone; the
+  kept-clip path has not run against the real review store (the signed link
+  is fetched by the browser, which is new); a mixed turn reloads one segment
+  at a time, as History lists it; reloading moves the phone's saved language
+  pair to the turn's; Spanish strings are pendiente de revisión por Liz.
+  Fences: `tests/history-reload.test.ts`, `tests/history-reload-kept.test.ts`;
+  browser walk: `tests/live-fire/history-reload-browser-check.mjs`. Built on
+  top of PR #165. (built 2026-12-05, PR #166)
 - Home result card: one big Play, Flip / Redo / Share in a More menu, and the
   page no longer slides sideways — Tom (2026-12-05, iPhone Pro, production
   `1f1d5e2`, with a screenshot): the card's `Flip · Redo · Share · Play` row

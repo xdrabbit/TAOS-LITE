@@ -72,6 +72,13 @@ export interface LanguagePairSelection {
   selectLanguage: (code: LanguageCode) => void;
   /** True while your own side is inert, so the row can draw it that way. */
   mineLocked: boolean;
+  /**
+   * Set the pair outright — for History → Reload, where a past turn decides
+   * both languages at once and no sequence of taps is being made. Everything
+   * else about a change is the same as a tap: remembered on the row, stored
+   * on the phone, `onPairChange` called. The same pair is a no-op.
+   */
+  replacePair: (next: readonly [PairLangCode, PairLangCode]) => void;
 }
 
 export interface LanguagePairOptions {
@@ -178,6 +185,23 @@ export function useLanguagePair(options: LanguagePairOptions = {}): LanguagePair
     [pair, lockMine]
   );
 
+  const replacePair = useCallback(
+    (next: readonly [PairLangCode, PairLangCode]) => {
+      if (next[0] === next[1]) return;
+      if (next[0] === pair[0] && next[1] === pair[1]) return;
+      setRecent((current) => {
+        const updated = rememberLanguage(rememberLanguage(current, next[0]), next[1]);
+        writeStoredRecent(updated);
+        return updated;
+      });
+      setSheetOpen(false);
+      setPair(next);
+      writeStoredPair(next);
+      changeRef.current?.(next);
+    },
+    [pair]
+  );
+
   return {
     pair,
     mine: pair[0],
@@ -186,6 +210,7 @@ export function useLanguagePair(options: LanguagePairOptions = {}): LanguagePair
     sheetOpen,
     setSheetOpen,
     selectLanguage,
-    mineLocked: lockMine
+    mineLocked: lockMine,
+    replacePair
   };
 }

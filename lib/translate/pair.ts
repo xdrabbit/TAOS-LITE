@@ -57,6 +57,31 @@ export function nextPair<T extends string>(
   return [mine, tapped];
 }
 
+// ── The pair a reloaded turn needs ─────────────────────────────────────────
+// History → Reload (2026-12-05) puts a past turn back on the home card, and
+// the card's direction is always read off the pair: a turn between two
+// languages the pills are not showing cannot be drawn, played or flipped. So
+// reloading moves the pair to the turn's two languages — and only as far as
+// it has to:
+//
+//   * the same two languages, either way round → the SAME reference back
+//     (nothing changes, nothing is torn down);
+//   * the owner's language is one of the two → it stays the owner's side and
+//     the other becomes theirs, exactly what tapping that pill would do;
+//   * neither is the owner's → [spoken, translated-into]: whoever spoke that
+//     turn was holding this phone.
+export function pairForReload<T extends string>(
+  pair: readonly [T, T],
+  source: T,
+  target: T
+): readonly [T, T] {
+  const [mine, theirs] = pair;
+  if ((source === mine && target === theirs) || (source === theirs && target === mine)) return pair;
+  if (source === mine) return [mine, target];
+  if (target === mine) return [mine, source];
+  return [source, target];
+}
+
 // ── Which way round a turn runs ────────────────────────────────────────────
 // The pair says WHICH two languages; these say which of them is the source
 // and which the target for one particular turn. Every screen needs this and

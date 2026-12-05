@@ -252,7 +252,14 @@ describe("where Redo appears", () => {
     // Redo moved into the More sheet on 2026-12-05 (components/ResultActions.tsx).
     // The rule did not: home offers it only with a reviewId, and the sheet
     // draws the button only when it was handed a handler.
-    expect(home).toMatch(/onRedo=\{reviewId && !textOnlyTarget \? \(\) => void redoLast\(\) : undefined\}/);
+    // …or with a turn reloaded from History (2026-12-05), which anyone may
+    // redo from its stored TEXT. The kept-clip redo is still reviewId's alone:
+    // redoLast() reaches /api/review/redo only past this line.
+    expect(home).toMatch(/onRedo=\{\(reviewId \|\| reloaded\) && !textOnlyTarget \? \(\) => void redoLast\(\) : undefined\}/);
+    expect(home).toMatch(/async function redoLast\(attempt = 1\): Promise<void> \{\s*if \(!reviewId\) \{[^}]*if \(reloaded\) await redoStoredText\(\);\s*return;\s*\}/);
+    const storedRedo = home.slice(home.indexOf("async function redoStoredText"), home.indexOf("function flipLast()"));
+    expect(storedRedo).not.toContain("/api/review/redo");
+    expect(storedRedo).not.toContain("saveTurnRows");
     const actions = readFileSync(new URL("../components/ResultActions.tsx", import.meta.url), "utf8");
     expect(actions).toMatch(/\{onRedo \? \(\s*<button[^>]*data-redo-button/);
     expect(home).toContain('form.append("rec_ms"');

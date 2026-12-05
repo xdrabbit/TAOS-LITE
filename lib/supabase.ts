@@ -65,6 +65,20 @@ export async function listHistory(limit = 200): Promise<HistoryRow[]> {
   return (data ?? []) as HistoryRow[];
 }
 
+/**
+ * One history row by id, or null — for Reload (components/HistoryDrawer.tsx).
+ *
+ * Read again rather than trusted from the list on screen, and read with the
+ * signed-in person's own session: row-level security on the table is what
+ * decides whose row this is, in the database, so an id that belongs to
+ * somebody else (or to nobody any more) comes back as null, never as a row.
+ */
+export async function getHistoryItem(id: string): Promise<HistoryRow | null> {
+  const { data, error } = await supabase.from(TABLE).select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as HistoryRow | null) ?? null;
+}
+
 export async function deleteHistoryItem(id: string): Promise<void> {
   const { error } = await supabase.from(TABLE).delete().eq("id", id);
   if (error) throw error;

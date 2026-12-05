@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
+  getHistoryItem,
   getMonthlyUsage,
   getTier,
   isSubscriber,
   saveTranslation,
   translationsLeft,
+  type HistoryRow,
   type MonthlyUsage,
   type Profile
 } from "@/lib/supabase";
@@ -32,7 +34,7 @@ import {
 import { SIGNOFF_AVAILABLE_HEADER, SIGNOFF_HEADER } from "@/lib/tts/signoffHeaders";
 import { SUBSCRIBER_DEFAULT_ENGINE, type TtsEngine } from "@/lib/tts/engine";
 import { fetchWithRetry, isConnectionError } from "@/lib/net";
-import { type PairLangCode } from "@/lib/translate/pair";
+import { pairForReload, type PairLangCode } from "@/lib/translate/pair";
 import { useLanguagePair } from "@/lib/translate/useLanguagePair";
 import { continueSession, type ConversationSession } from "@/lib/translate/session";
 import {
@@ -73,12 +75,12 @@ import {
   rememberTurn,
   type ContextStore
 } from "@/lib/translate/context";
-import { canSpeak, languageNative } from "@/lib/languages/catalog";
+import { canSpeak, isLanguageCode, languageNative } from "@/lib/languages/catalog";
 import { callEnabled, dictateEnabled, fastEnabled, studyEnabled, tutorEnabled } from "@/lib/release";
 import { useFounder } from "@/lib/founderClient";
 import { keepWake } from "@/lib/wakeLock";
 import { BUILD_LABEL } from "@/lib/version";
-import { authHeaders } from "@/lib/authClient";
+import { authHeaders, jsonAuthHeaders } from "@/lib/authClient";
 import { copyFor, fill } from "@/lib/chrome/copy";
 
 // The pair's languages, its storage, and the tap rule all live in
@@ -207,6 +209,20 @@ interface RecordingTurn {
   pair: readonly [LangCode, LangCode];
   /** Founder test knob: the chunk to treat as failed, or null. */
   failIndex: number | null;
+}
+
+/** When a reloaded turn was first said, the way the History list writes it. */
+function reloadedWhen(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  } catch {
+    return iso;
+  }
 }
 
 function nowClock(): TurnClock {
@@ -358,6 +374,14 @@ export function TranslatorShell({
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [redo, setRedo] = useState<{ original: string; translation: string; model: string } | null>(null);
   const [redoState, setRedoState] = useState<"idle" | "busy" | "failed" | "gone">("idle");
+  // History → Reload (2026-12-05): the history row now on the card, or null
+  // for a turn that was just spoken. A reloaded turn has no recording unless
+  // the review store kept one (attachKeptAudio), so Flip and Redo work from
+  // its stored text until then. The counter drops a late answer about a turn
+  // that is no longer the one on the card.
+  const [reloaded, setReloaded] = useState<{ id: string; createdAt: string } | null>(null);
+  const reloadSeqRef = useRef(0);
+  const resultCardRef = useRef<HTMLDivElement | null>(null);
   const [wrappingUp, setWrappingUp] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Two menus, and the names say which is which now: the nine-dot GRID is the
@@ -452,9 +476,11 @@ export function TranslatorShell({
   // in a language that is no longer selected, and leaving it up would invite
   // someone to tap Play on it. The hook never fires this for a tap that
   // changed nothing, so re-tapping the selected language leaves a turn alone.
-  const { pair, mine, theirs: output, pills, sheetOpen, setSheetOpen, selectLanguage } =
+  const { pair, mine, theirs: output, pills, sheetOpen, setSheetOpen, selectLanguage, replacePair } =
     useLanguagePair({
       onPairChange: (next) => {
+        reloadSeqRef.current += 1;
+        setReloaded(null);
         // pair[0] is the side that speaks next by default; after a flip that
         // is the language that was just the output.
         setSource(next[0]);
@@ -949,6 +975,9 @@ export function TranslatorShell({
   async function startRecording() {
     setError(null);
     if (trialBlocked) return; // free translations used up — show upgrade instead
+    // A new turn: whatever was reloaded from History is no longer the card.
+    reloadSeqRef.current += 1;
+    setReloaded(null);
     blessAudio();
     // Take the wake lock inside the tap gesture — the moment that matters,
     // and the best context to ask in if a prior request was denied (Low Power
@@ -1149,6 +1178,29 @@ export function TranslatorShell({
     await translateBlob(blob, mime, turn.src, turn.tgt);
   }
 
+  // The ONE place a finished turn is written to history and counted. A spoken
+  // turn and its Flip come through here (translateBlob), and so does the Flip
+  // of a reloaded turn that has only its stored text (flipStoredText) — so
+  // "a Flip is a new turn" means the same thing whichever way it was made.
+  function saveTurnRows(
+    sessionId: string,
+    rows: Array<{ source_lang: string; target_lang: string; original_text: string; translation_text: string }>
+  ) {
+    void (async () => {
+      for (const row of rows) {
+        await saveTranslation({ session_id: sessionId, tone: TONE, engine, ...row });
+      }
+    })().catch(() => {});
+    // Count this translation toward the free-trial allowance — by rows,
+    // because the server's monthly count is a count of rows.
+    if (!subscriber) {
+      setUsage((u) => ({
+        translations: (u?.translations ?? 0) + rows.length,
+        tutorSeconds: u?.tutorSeconds ?? 0
+      }));
+    }
+  }
+
   // Shared translate routine — used by a normal turn and by Flip (same audio,
   // opposite direction).
   async function translateBlob(
@@ -1290,19 +1342,7 @@ export function TranslatorShell({
           original: payload.original ?? "",
           translation: payload.translation
         });
-        void (async () => {
-          for (const row of rows) {
-            await saveTranslation({ session_id: session.id, tone: TONE, engine, ...row });
-          }
-        })().catch(() => {});
-        // Count this translation toward the free-trial allowance — by rows,
-        // because the server's monthly count is a count of rows.
-        if (!subscriber) {
-          setUsage((u) => ({
-            translations: (u?.translations ?? 0) + rows.length,
-            tutorSeconds: u?.tutorSeconds ?? 0
-          }));
-        }
+        saveTurnRows(session.id, rows);
       }
       if (autoPlay && payload.translation) {
         void speak(payload.translation, resolvedSrc, resolvedTgt);
@@ -1325,7 +1365,11 @@ export function TranslatorShell({
   // turn's copy is joined from its chunks first and lands a few seconds
   // later still, so it gets two more.
   async function redoLast(attempt = 1): Promise<void> {
-    if (!reviewId) return;
+    if (!reviewId) {
+      // A reloaded turn with no kept recording: the stored words again.
+      if (reloaded) await redoStoredText();
+      return;
+    }
     setRedoState("busy");
     try {
       const res = await fetch("/api/review/redo", {
@@ -1352,9 +1396,194 @@ export function TranslatorShell({
     }
   }
 
+  // ── History → Reload (Tom, 2026-12-05) ────────────────────────────────────
+  // "Go into History, pick any conversation, and reload it into the main
+  // screen" — to hear it again, flip it into the other voice, or redo it when
+  // it was translated wrong.
+  //
+  // Reloading only PUTS A TURN ON THE CARD. It translates nothing, speaks
+  // nothing, saves no row and so counts for nothing on the free meter (the
+  // meter is a count of rows). Play and Share then work on it as on any
+  // result, through speak() and shareTranslationAudio(), untouched.
+  //
+  // Flip and Redo need the turn's SOURCE, and there are two of those:
+  //
+  //   * The recording, when the review store still has it — a founder who had
+  //     "Keep my audio for review" on, within 14 days (lib/review/kept.ts).
+  //     attachKeptAudio() fetches it into the same refs a fresh recording
+  //     fills, so Flip is flipLast() → translateBlob() and Redo is redoLast()
+  //     → /api/review/redo, exactly as for a turn that just happened. A kept
+  //     clip longer than one chunk (4.5 min) is offered to Redo only.
+  //   * The stored text, otherwise — everyone else, and every older turn.
+  //     Flip sends the stored transcript through POST /api/text-translate
+  //     (the typing screen's route) in the opposite direction; Redo sends it
+  //     the same way round and shows the second answer beside the first.
+  //
+  // What gets saved follows what home already does: a Flip is a new turn (a
+  // new history row, one translation on the meter), a Redo is not.
+  //
+  // Whose row: the id is read again here through the signed-in session, so
+  // row-level security decides (lib/supabase.ts getHistoryItem) — the list on
+  // screen is not trusted for it. Returns a message for the drawer to show,
+  // or null once the card holds the turn.
+  async function reloadFromHistory(id: string): Promise<string | null> {
+    if (status === "recording" || status === "processing") return s.reloadBusy;
+    let row: HistoryRow | null;
+    try {
+      row = await getHistoryItem(id);
+    } catch (e) {
+      return isConnectionError(e) ? s.connectionLost : s.reloadFailed;
+    }
+    if (!row || !row.translation_text) return s.reloadGone;
+    if (
+      !isLanguageCode(row.source_lang) ||
+      !isLanguageCode(row.target_lang) ||
+      row.source_lang === row.target_lang
+    ) {
+      return s.reloadFailed;
+    }
+    const src: LangCode = row.source_lang;
+    const tgt: LangCode = row.target_lang;
+    // The card's direction is read off the pair, so the pair follows the
+    // turn. This clears the card (onPairChange); the turn goes on after it.
+    const next = pairForReload(pair, src, tgt);
+    if (next !== pair) replacePair(next);
+    const seq = ++reloadSeqRef.current;
+    // The last RECORDING is not this turn's: Flip must never re-run it.
+    lastBlobRef.current = null;
+    lastMimeRef.current = "";
+    lastTurnMsRef.current = 0;
+    lastLongTurnRef.current = null;
+    setSource(src);
+    setOriginal(row.original_text ?? "");
+    setTranslation(row.translation_text);
+    showSegments(null);
+    clearResultAudio();
+    setReviewId(null);
+    setRedo(null);
+    setRedoState("idle");
+    setError(null);
+    setStatus("done");
+    setReloaded({ id: row.id, createdAt: row.created_at });
+    setHistoryOpen(false);
+    resultCardRef.current?.scrollIntoView?.({ block: "center" });
+    // Only a founder can have a kept clip, and only a founder may ask.
+    if (founder) void attachKeptAudio(row.id, seq);
+    return null;
+  }
+
+  // The reloaded turn's own recording, when the review store kept one: its
+  // review id (so Redo is the existing redo) and, for a clip short enough to
+  // send, the audio itself (so Flip is the existing flip). Quiet on every
+  // failure — the card already works from the stored text.
+  async function attachKeptAudio(historyId: string, seq: number): Promise<void> {
+    try {
+      const res = await fetch("/api/review/kept", {
+        method: "POST",
+        headers: await jsonAuthHeaders(),
+        body: JSON.stringify({ id: historyId })
+      });
+      if (!res.ok) return;
+      const payload = (await res.json().catch(() => ({}))) as {
+        kept?: { reviewId?: unknown; audioUrl?: unknown; mime?: unknown; recMs?: unknown } | null;
+      };
+      const kept = payload.kept;
+      if (!kept || typeof kept.reviewId !== "string" || seq !== reloadSeqRef.current) return;
+      setReviewId(kept.reviewId);
+      if (typeof kept.audioUrl !== "string") return;
+      const clip = await fetch(kept.audioUrl);
+      if (!clip.ok) return;
+      const blob = await clip.blob();
+      if (blob.size === 0 || seq !== reloadSeqRef.current) return;
+      lastBlobRef.current = blob;
+      lastMimeRef.current = typeof kept.mime === "string" && kept.mime ? kept.mime : blob.type || "audio/webm";
+      lastTurnMsRef.current = typeof kept.recMs === "number" && kept.recMs > 0 ? kept.recMs : 0;
+    } catch {
+      /* no kept clip to be had — the stored text is the source */
+    }
+  }
+
+  // The stored transcript through the typing screen's route. No new
+  // translation logic lives here: POST /api/text-translate decides everything.
+  async function translateStoredText(text: string, src: LangCode, tgt: LangCode): Promise<string> {
+    const res = await fetchWithRetry(
+      "/api/text-translate",
+      {
+        method: "POST",
+        headers: await jsonAuthHeaders(),
+        body: JSON.stringify({ text, sourceLanguage: src, targetLanguage: tgt })
+      },
+      { retries: 1, timeoutMs: 150000 }
+    );
+    const payload = (await res.json().catch(() => ({}))) as {
+      translation?: string;
+      error?: string;
+      details?: string;
+    };
+    if (!res.ok || typeof payload.translation !== "string" || !payload.translation) {
+      throw new Error(payload.details || payload.error || s.translateFailed);
+    }
+    return payload.translation;
+  }
+
+  // Flip for a reloaded turn with no recording: the same words, read as the
+  // other language of the pair. Saved and counted like any Flip — a new turn.
+  async function flipStoredText(): Promise<void> {
+    const text = original.trim();
+    if (!text) return;
+    blessAudio();
+    // A kept clip that answers after this belongs to the turn as it WAS.
+    reloadSeqRef.current += 1;
+    const newSource: LangCode = target;
+    const newTarget: LangCode = source;
+    setError(null);
+    setStatus("processing");
+    try {
+      const flipped = await translateStoredText(text, newSource, newTarget);
+      setSource(newSource);
+      setTranslation(flipped);
+      clearResultAudio();
+      setReviewId(null);
+      setRedo(null);
+      setRedoState("idle");
+      setStatus("done");
+      const session = continueSession(sessionRef.current, Date.now());
+      sessionRef.current = session;
+      saveTurnRows(session.id, [
+        { source_lang: newSource, target_lang: newTarget, original_text: text, translation_text: flipped }
+      ]);
+      if (autoPlay) void speak(flipped, newSource, newTarget);
+    } catch (e) {
+      console.error("[translate] flip from stored text failed", e);
+      // The reloaded turn stays on the card as it was.
+      setStatus("done");
+      setError(isConnectionError(e) ? s.connectionLost : e instanceof Error ? e.message : s.translateFailed);
+    }
+  }
+
+  // Redo for a reloaded turn with no recording: the stored words translated
+  // again, shown beside the first answer. Nothing is saved, as with any Redo.
+  async function redoStoredText(): Promise<void> {
+    const text = original.trim();
+    if (!text) return;
+    setRedoState("busy");
+    try {
+      const again = await translateStoredText(text, source, target);
+      setRedo({ original: "", translation: again, model: s.reloadFromText });
+      setRedoState("idle");
+    } catch {
+      setRedoState("failed");
+    }
+  }
+
   function flipLast() {
+    if (status === "recording" || status === "processing") return;
     const blob = lastBlobRef.current;
-    if (!blob || status === "recording" || status === "processing") return;
+    if (!blob) {
+      // A reloaded turn with no kept recording: its stored words, the other way.
+      if (reloaded) void flipStoredText();
+      return;
+    }
     blessAudio();
     const newSource: LangCode = target;
     const newTarget: LangCode = source;
@@ -1375,6 +1604,8 @@ export function TranslatorShell({
 
   function swap() {
     blessAudio();
+    reloadSeqRef.current += 1;
+    setReloaded(null);
     setSource((prev) => (prev === pair[0] ? pair[1] : pair[0]));
     setOriginal("");
     setTranslation("");
@@ -2149,6 +2380,7 @@ export function TranslatorShell({
         {/* Result — header in the owner's language */}
         <section className="flex flex-1 flex-col gap-3">
           <div
+            ref={resultCardRef}
             data-result-card=""
             className="flex min-h-[34vh] min-w-0 flex-1 flex-col rounded-3xl border border-white/10 bg-[rgba(18,44,36,0.7)] p-5"
           >
@@ -2165,6 +2397,13 @@ export function TranslatorShell({
                   {/* A mixed turn goes both ways; each segment names its own. */}
                   {segments ? s.translationLabel : `${s.translationLabel} · ${listener.label}`}
                 </span>
+              ) : null}
+              {/* A reloaded turn says so, and when it was said — so nobody
+                  takes last Tuesday's sentence for the one just spoken. */}
+              {translation && reloaded ? (
+                <div data-reloaded-badge="" className="mt-1 normal-case tracking-normal text-emerald-100/60">
+                  {fill(s.reloadedFrom, { when: reloadedWhen(reloaded.createdAt) })}
+                </div>
               ) : null}
             </div>
             {/* One big Play, and Flip · Redo · Share behind More — never a row
@@ -2185,9 +2424,9 @@ export function TranslatorShell({
                           void speak(translation);
                         }
                   }
-                  onFlip={autoDetect ? undefined : flipLast}
+                  onFlip={autoDetect && !reloaded ? undefined : flipLast}
                   flipDisabled={processing}
-                  onRedo={reviewId && !textOnlyTarget ? () => void redoLast() : undefined}
+                  onRedo={(reviewId || reloaded) && !textOnlyTarget ? () => void redoLast() : undefined}
                   redoBusy={redoState === "busy"}
                   onShare={textOnlyTarget ? undefined : () => void shareTranslationAudio()}
                   shareDisabled={isAudioFetching}
@@ -2368,7 +2607,7 @@ export function TranslatorShell({
         <p className="pt-1 text-center text-[10px] tracking-wider text-amber-100/25">{BUILD_LABEL}</p>
       </div>
 
-      <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} onReload={reloadFromHistory} />
       <LanguageSheet
         open={sheetOpen}
         selected={output}
