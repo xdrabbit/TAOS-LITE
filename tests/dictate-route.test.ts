@@ -75,7 +75,8 @@ const chatCalls = () => calls.filter((c) => c.url === CHAT);
 const chatBody = (index = 0) =>
   JSON.parse(String(chatCalls()[index].body)) as {
     model: string;
-    temperature: number;
+    temperature?: number;
+    reasoning_effort?: string;
     response_format?: { type: string };
     messages: { role: string; content: string }[];
   };
@@ -248,11 +249,12 @@ describe("a recording — transcribe, then restyle", () => {
     expect(String(form.get("prompt"))).toContain("Spoken Spanish.");
   });
 
-  it("sends the transcript to the full translate model with the style's own prompt", async () => {
+  it("sends the transcript to the dictation model (gpt-6-luna, no reasoning) with the style's own prompt", async () => {
     await post(audioRequest({ style: "casual", source: "en" }));
     const body = chatBody();
-    expect(body.model).toBe("gpt-4.1");
-    expect(body.temperature).toBe(0.2);
+    expect(body.model).toBe("gpt-6-luna");
+    expect(body.temperature).toBeUndefined();
+    expect(body.reasoning_effort).toBe("none");
     expect(body.response_format).toBeUndefined();
     expect(body.messages).toEqual([
       { role: "system", content: buildDictateInstructions("casual", "English") },
@@ -313,9 +315,11 @@ describe("a recording — transcribe, then restyle", () => {
       "Nothing was heard — try again. · No se escuchó nada — intenta de nuevo."
     );
     expect(sttCalls().map((c) => (c.body as FormData).get("model"))).toEqual([
-      "gpt-4o-transcribe",
+      "gpt-transcribe",
       "gpt-4o-mini-transcribe"
     ]);
+    // The new transcriber is asked for its confidence, like the old one.
+    expect((sttCalls()[0].body as FormData).getAll("include[]")).toEqual(["logprobs"]);
     expect(chatCalls()).toHaveLength(0);
   });
 
@@ -730,5 +734,27 @@ describe("privacy and storage", () => {
       expect(src, path).not.toContain("@/lib/supabase");
       expect(src, path).not.toContain("saveTranslation");
     }
+  });
+});
+
+describe("dictation's own models", () => {
+  it("keeps an env override as the way back, with the old sampling for an old model", async () => {
+    vi.stubEnv("OPENAI_DICTATE_MODEL", "gpt-4.1");
+    vi.stubEnv("OPENAI_DICTATE_TRANSCRIBE_MODEL", "gpt-4o-transcribe");
+    try {
+      await post(audioRequest({ style: "casual", source: "en" }));
+      expect(chatBody().model).toBe("gpt-4.1");
+      expect(chatBody().temperature).toBe(0.2);
+      expect(chatBody().reasoning_effort).toBeUndefined();
+      expect((sttCalls()[0].body as FormData).get("model")).toBe("gpt-4o-transcribe");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("logs the models a dictation really used", async () => {
+    await post(audioRequest({ style: "casual", source: "en" }));
+    expect(timingLine()).toContain("transcribe_model=gpt-transcribe");
+    expect(timingLine()).toContain("model=gpt-6-luna");
   });
 });

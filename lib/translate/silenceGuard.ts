@@ -148,6 +148,10 @@ export function minMeanLogprob(raw: string | undefined = process.env.TAOS_STT_MI
 export function confidenceRequestFor(model: string): "logprobs" | "verbose_json" | null {
   const m = model.trim().toLowerCase();
   if (/^gpt-4o(?:-mini)?-transcribe(?:$|-\d)/.test(m)) return "logprobs";
+  // Returns token logprobs too (checked 2026-12-04). Its threshold is the
+  // gpt-4o one, uncalibrated — safe, because low confidence only asks a second
+  // model; it never drops a transcript by itself.
+  if (/^gpt-transcribe(?:$|-\d)/.test(m)) return "logprobs";
   if (/^whisper-/.test(m)) return "verbose_json";
   return null;
 }

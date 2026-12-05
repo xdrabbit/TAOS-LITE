@@ -110,6 +110,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if ((count ?? 0) >= 2) {
     return NextResponse.json({ error: CHAT_JOIN_FULL }, { status: 409 });
   }
+  // Belt and braces: the account-deletion trigger voids a closed thread's
+  // unused invites, but a link must never open someone else's history.
+  const { data: closed, error: closedErr } = await supabaseAdmin
+    .from("taos_lite_chat_threads")
+    .select("partner_deleted_at")
+    .eq("id", invite.thread_id)
+    .maybeSingle();
+  if (closedErr) {
+    return NextResponse.json({ error: "Could not open the invite." }, { status: 502 });
+  }
+  if (closed?.partner_deleted_at) {
+    return NextResponse.json({ error: CHAT_JOIN_BAD_LINK }, { status: 404 });
+  }
 
   // Claim the token. Conditional on it still being unclaimed, so this is the
   // line that decides the race rather than the read above.

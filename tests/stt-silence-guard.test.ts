@@ -375,8 +375,9 @@ describe("the request", () => {
     expect(confidenceRequestFor("gpt-4o-mini-transcribe")).toBe("logprobs");
     expect(confidenceRequestFor("gpt-4o-mini-transcribe-2025-12-15")).toBe("logprobs");
     expect(confidenceRequestFor("whisper-1")).toBe("verbose_json");
+    // Measured 2026-12-04: 14/14 requests with include[]=logprobs answered 200 with logprobs.
+    expect(confidenceRequestFor("gpt-transcribe")).toBe("logprobs");
     // An unsupported `include` is a 400, and a 400 here is a dead microphone.
-    expect(confidenceRequestFor("gpt-transcribe")).toBeNull();
     expect(confidenceRequestFor("gpt-4o-transcribe-diarize")).toBeNull();
     expect(confidenceRequestFor("gpt-live-transcribe")).toBeNull();
   });
@@ -561,7 +562,7 @@ describe("transcribeAudio(), with the provider's real answers", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("confidence rides in the same request: logprobs for gpt-4o, verbose_json for whisper, nothing for a successor", async () => {
+  it("confidence rides in the same request: logprobs for gpt-4o and gpt-transcribe, verbose_json for whisper, nothing for an unmeasured model", async () => {
     const { transcribeAudio } = await load();
     await transcribeAudio("k", clip(), { sourceLabel: "Spanish" });
     expect(calls[0].get("response_format")).toBe("json");
@@ -569,10 +570,15 @@ describe("transcribeAudio(), with the provider's real answers", () => {
     await transcribeAudio("k", clip(), { model: "whisper-1" });
     expect(calls[1].get("response_format")).toBe("verbose_json");
     expect(calls[1].getAll("include[]")).toEqual([]);
-    answers["gpt-transcribe"] = { text: "Hola." };
-    expect(await transcribeAudio("k", clip(), { model: "gpt-transcribe", languageCode: "es" })).toBe("Hola.");
+    answers["gpt-4o-transcribe-diarize"] = { text: "Hola." };
+    expect(await transcribeAudio("k", clip(), { model: "gpt-4o-transcribe-diarize", languageCode: "es" })).toBe("Hola.");
     expect(calls[2].get("response_format")).toBeNull();
     expect(calls[2].getAll("include[]")).toEqual([]);
+    answers["gpt-transcribe"] = { text: "Hola." };
+    await transcribeAudio("k", clip(), { model: "gpt-transcribe", languageCode: "es" });
+    expect(calls[3].get("response_format")).toBe("json");
+    expect(calls[3].getAll("include[]")).toEqual(["logprobs"]);
+    expect(calls[3].getAll("languages[]")).toEqual(["es"]);
   });
 
   it("TAOS_STT_SILENCE_GUARD=0: the request is what it was before, and so is the answer", async () => {
