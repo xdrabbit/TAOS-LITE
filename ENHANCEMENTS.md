@@ -1276,6 +1276,25 @@ blank.
 
 ## Shipped
 
+- Home result card: one big Play, Flip / Redo / Share in a More menu, and the
+  page no longer slides sideways — Tom (2026-12-05, iPhone Pro, production
+  `1f1d5e2`, with a screenshot): the card's `Flip · Redo · Share · Play` row
+  was wider than the screen, the whole page scrolled sideways (header, pills
+  and card cut off on the left), and with unsteady hands he mis-tapped and
+  re-pressed many times; Liz's Pro Max hid most of it. Measured in headless
+  Chrome: the row was 342 px in English and 406 px in Spanish, so the page
+  laid out 486 / 545 px wide at 375, 393 and 430 px alike. Now **Play** is one
+  button 56 px tall across the card, and **More · Más** (⋯) opens a sheet with
+  Flip, Redo, Share and Close as full-width 56 px rows (tap outside or Close
+  to dismiss). What each action does, and who is offered it, is unchanged
+  (`components/ResultActions.tsx` only moves the buttons). The voice engine
+  row no longer truncates ("Eleven…", "Fish A…"): the label sits above, three
+  engines share one row, four go two-and-two, each 44 px tall. Fences:
+  `tests/result-actions.test.ts`; the measuring rig is
+  `tests/live-fire/home-width-browser-check.mjs` (375 / 393 / 430 px, both
+  languages). Spanish `Más` / `Más acciones` are pendiente de revisión por
+  Liz. Desktop Chrome only — not yet seen on an iPhone. (built 2026-12-05,
+  PR #165)
 - Dictate — Wispr-style styled dictation, plus a paste-in Decoder
   (`/dictate`, founders only). Tap, talk, tap: clean text back in one of four
   styles (Formal, Professional, Conversational, Casual), in the language

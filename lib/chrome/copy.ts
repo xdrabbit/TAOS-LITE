@@ -74,6 +74,9 @@ const EN = {
   play: "Play",
   playAria: "Play translation",
   share: "Share",
+  // The result card's "More" button and the sheet it opens (Flip, Redo, Share).
+  more: "More",
+  moreAria: "More actions",
   // The free-trial banner. {count} is a slot, not a seam (see fill below);
   // the singular is its own key because a language may change more than the
   // noun when there is only one left — Spanish changes the verb too.
@@ -663,6 +666,8 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     play: "Oír",
     playAria: "Reproducir traducción",
     share: "Compartir",
+    more: "Más", // pendiente de revisión por Liz
+    moreAria: "Más acciones", // pendiente de revisión por Liz
     trialLeft: "Gratis · quedan {count} traducciones este mes",
     trialLeftOne: "Gratis · queda 1 traducción este mes",
     trialUsedUp: "Se acabaron las traducciones de este mes",

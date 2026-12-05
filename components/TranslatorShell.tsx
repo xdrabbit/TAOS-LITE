@@ -16,7 +16,7 @@ import { InstallPrompt } from "./InstallPrompt";
 import { Paywall } from "./Paywall";
 import { QrShareModal } from "./QrShareModal";
 import { PersonalVoiceModal, useSecretTaps } from "./PersonalVoiceUnlock";
-import { TextOnlyNote } from "./TextOnly";
+import { ResultActions } from "./ResultActions";
 import { LanguagePillRow, LanguageSheet } from "./LanguagePicker";
 import { requestSpeech } from "@/lib/tts/speech";
 import {
@@ -2148,8 +2148,11 @@ export function TranslatorShell({
 
         {/* Result — header in the owner's language */}
         <section className="flex flex-1 flex-col gap-3">
-          <div className="flex min-h-[34vh] flex-1 flex-col rounded-3xl border border-white/10 bg-[rgba(18,44,36,0.7)] p-5">
-            <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.18em] text-emerald-100/50">
+          <div
+            data-result-card=""
+            className="flex min-h-[34vh] min-w-0 flex-1 flex-col rounded-3xl border border-white/10 bg-[rgba(18,44,36,0.7)] p-5"
+          >
+            <div className="mb-2 text-xs uppercase tracking-[0.18em] text-emerald-100/50">
               {/* Neutral: "Translation · English", never "For <name>". The
                   word is the owner's, like the rest of the screen; the
                   language name after it is the listener's, in their own
@@ -2163,69 +2166,34 @@ export function TranslatorShell({
                   {segments ? s.translationLabel : `${s.translationLabel} · ${listener.label}`}
                 </span>
               ) : null}
-              {translation ? (
-                <div className="flex items-center gap-2">
-                  {!autoDetect ? (
-                    <button
-                      type="button"
-                      onClick={flipLast}
-                      disabled={processing}
-                      title={s.flipTitle}
-                      aria-label={s.flipAria}
-                      className="flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-amber-200 transition disabled:opacity-50"
-                    >
-                      <span className="text-base">⇄</span>
-                      <span className="text-[11px]">{s.flip}</span>
-                    </button>
-                  ) : null}
-                  {textOnlyTarget ? (
-                    // No Play button rather than a dead one: a control that
-                    // does nothing when tapped is worse than no control.
-                    <TextOnlyNote />
-                  ) : (
-                    <>
-                      {reviewId ? (
-                        <button
-                          type="button"
-                          data-redo-button=""
-                          onClick={() => void redoLast()}
-                          disabled={redoState === "busy"}
-                          className="flex items-center gap-1 rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1 text-sky-100 transition disabled:opacity-50"
-                          aria-label={s.redo}
-                        >
-                          <span aria-hidden="true" className="text-base">↻</span>
-                          <span className="text-[11px]">{redoState === "busy" ? s.redoBusy : s.redo}</span>
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => void shareTranslationAudio()}
-                        disabled={isAudioFetching}
-                        className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-emerald-100 transition disabled:opacity-50"
-                        aria-label={s.share}
-                      >
-                        <span aria-hidden="true" className="text-base">↗</span>
-                        <span className="text-[11px]">{s.share}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
+            </div>
+            {/* One big Play, and Flip · Redo · Share behind More — never a row
+                of pills beside the label again: that row was wider than the
+                card and slid the whole page sideways (components/ResultActions.tsx).
+                Directly under the label, so it is in the same place however
+                long the translation runs. */}
+            {translation ? (
+              <div className="mb-3">
+                <ResultActions
+                  labels={s}
+                  speaking={isSpeaking}
+                  onPlay={
+                    textOnlyTarget
+                      ? undefined
+                      : () => {
                           blessAudio();
                           void speak(translation);
-                        }}
-                        className={`flex items-center gap-1 rounded-full border border-white/10 px-3 py-1 text-emerald-100 transition ${
-                          isSpeaking ? "bg-emerald-400/30" : "bg-white/5"
-                        }`}
-                        aria-label={s.playAria}
-                      >
-                        <span className="text-base">{isSpeaking ? "🔊" : "🔈"}</span>
-                        <span className="text-[11px]">{s.play}</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : null}
-            </div>
+                        }
+                  }
+                  onFlip={autoDetect ? undefined : flipLast}
+                  flipDisabled={processing}
+                  onRedo={reviewId && !textOnlyTarget ? () => void redoLast() : undefined}
+                  redoBusy={redoState === "busy"}
+                  onShare={textOnlyTarget ? undefined : () => void shareTranslationAudio()}
+                  shareDisabled={isAudioFetching}
+                />
+              </div>
+            ) : null}
             {segments ? (
               // A mixed turn: one line pair per segment, in the order spoken,
               // each with its direction (the HistoryDrawer's "Español → English").
@@ -2274,6 +2242,13 @@ export function TranslatorShell({
                   </p>
                 ) : null}
               </div>
+            ) : null}
+            {redoState === "busy" ? (
+              // Redo lives in the More sheet now, which closes on the tap —
+              // so the card itself says the redo is running.
+              <p role="status" aria-live="polite" className="mt-2 text-xs text-sky-100/80">
+                {s.redoBusy}
+              </p>
             ) : null}
             {redoState === "failed" || redoState === "gone" ? (
               <p className="mt-2 text-xs text-rose-200/80">{redoState === "gone" ? s.redoGone : s.redoFailed}</p>
@@ -2342,14 +2317,21 @@ export function TranslatorShell({
             {s.autoPlayVoice}
           </label>
 
-          {/* The voice engine gets its own row since 10/06: three pills beside
-              the auto-play label overflow a phone, and an overflowing row is
-              what ate taps in PR #53. */}
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="shrink-0 text-amber-100/70">{s.voiceEngine}</span>
+          {/* The voice engine: its label on one line, the pills under it.
+
+              It got its own row on 10/06 (three pills beside the auto-play
+              label overflowed a phone), and then shared that row with its own
+              label, in a grid whose pills were `truncate` — so with Google on
+              a founder read "Eleven…" and "Fish A…" (Tom, 2026-12-05). The
+              label above gives the pills the full width; three sit in one
+              row, four go two-and-two rather than squeeze, and nothing is
+              truncated. 44 px tall, like every other control a thumb aims at. */}
+          <div className="flex flex-col gap-2 text-sm">
+            <span className="text-amber-100/70">{s.voiceEngine}</span>
             <div
-              className={`grid min-w-0 flex-1 gap-1 rounded-full border border-white/10 bg-white/5 p-1 ${
-                engineChoices.length === 4 ? "grid-cols-4" : "grid-cols-3"
+              data-engine-row=""
+              className={`grid min-w-0 gap-1 rounded-3xl border border-white/10 bg-white/5 p-1 ${
+                engineChoices.length === 4 ? "grid-cols-2" : "grid-cols-3"
               }`}
             >
               {/* Premium engines greyed (not hidden) for free-tier beta testers —
@@ -2360,13 +2342,14 @@ export function TranslatorShell({
                   <button
                     key={eng}
                     type="button"
+                    data-engine-pill=""
                     disabled={locked}
                     title={locked ? s.premiumVoices : undefined}
                     onClick={() => {
                       engineTouchedRef.current = true;
                       setEngine(eng);
                     }}
-                    className={`truncate rounded-full px-2 py-1 text-xs font-medium transition ${
+                    className={`flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap rounded-full px-2 py-1 text-sm font-medium transition ${
                       engine === eng
                         ? "bg-amber-400 text-stone-950"
                         : locked
