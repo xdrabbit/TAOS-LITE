@@ -35,6 +35,9 @@ vi.mock("@/lib/supabase", () => ({
   startPackCheckout: async () => {}
 }));
 
+// Founder-ness is the server's answer now (lib/founderClient.ts); nobody here is one.
+vi.mock("@/lib/founderClient", () => ({ useFounder: () => false, askFounder: async () => false }));
+
 vi.mock("@/lib/authClient", () => ({
   jsonAuthHeaders: async () => ({ "Content-Type": "application/json" }),
   authHeaders: async () => ({})

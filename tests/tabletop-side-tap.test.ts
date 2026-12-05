@@ -42,6 +42,13 @@ vi.mock("@/lib/authClient", () => ({
   authHeaders: async () => ({})
 }));
 
+// Founder-ness is the server's answer now (lib/founderClient.ts): answer as the server would for brain.email.
+vi.mock("@/lib/founderClient", () => ({
+  askFounder: async () =>
+    (process.env.TAOS_FOUNDER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).includes(String(brain.email).toLowerCase()),
+  useFounder: () => false
+}));
+
 vi.mock("@/lib/tabletop/openaiBrain", () => ({
   startOpenAIBrain: async (...args: unknown[]) => {
     brain.start(...args);
