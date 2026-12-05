@@ -3,6 +3,7 @@ import { isLanguageCode, languageLabel } from "@/lib/languages/catalog";
 import { dictateVisibleTo } from "@/lib/release";
 import { guardSpend } from "@/lib/spendGuard";
 import { getTranscribeModel, transcribeAudio } from "@/lib/translate/transcribe";
+import { getDictateModel, getDictateTranscribeModel } from "@/lib/dictate/models";
 import { getTranslateModel } from "@/lib/translate/paraphrase";
 import { parseWords, wordsTranscribeHint } from "@/lib/dictate/words";
 import { dialectLabel, parseDialects } from "@/lib/dictate/dialect";
@@ -123,11 +124,13 @@ interface DictateTiming {
 }
 
 function logTiming(t: DictateTiming, http: number, started: number): void {
+  // Dictation (audio, its chunks, a re-style) has its own models; the Decoder and Live notes still use the house ones.
+  const dictation = t.mode === "audio" || t.mode === "part" || t.mode === "restyle";
   console.log(
     `[taos-dictate-timing] status=${http < 400 ? "ok" : "error"} http=${http} mode=${t.mode}` +
       ` style=${t.style} src=${t.src} tgt=${t.tgt} audio_bytes=${t.audioBytes}` +
-      ` transcribe_ms=${t.transcribeMs} transcribe_model=${getTranscribeModel()}` +
-      ` model_ms=${t.modelMs} model=${getTranslateModel()} guard_ms=${t.guardMs}` +
+      ` transcribe_ms=${t.transcribeMs} transcribe_model=${dictation ? getDictateTranscribeModel() : getTranscribeModel()}` +
+      ` model_ms=${t.modelMs} model=${dictation ? getDictateModel() : getTranslateModel()} guard_ms=${t.guardMs}` +
       ` total_ms=${Math.round(performance.now() - started)} src_chars=${t.srcChars}` +
       ` out_chars=${t.outChars} notes=${t.notes} chunks=${t.chunks} lost=${t.lost} words=${t.words} dialects=${t.dialects} format=${t.format} err=${t.err}`
   );
@@ -433,7 +436,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const text = await transcribeAudio(apiKey, audio as File, {
         sourceLabel: languageLabel(source),
         extraHint,
-        timeoutMs: TRANSCRIBE_TIMEOUT_MS
+        timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+        model: getDictateTranscribeModel()
       });
       t.transcribeMs = Math.round(performance.now() - sttStart);
       t.srcChars = text.length;
@@ -457,6 +461,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           sourceLabel: languageLabel(source),
           extraHint,
           timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+          model: getDictateTranscribeModel(),
           // The tail of a long dictation is often silence: a confident
           // invented word there ("Vercel") must be confirmed.
           confirmSpeech: prior !== null ? (text) => needsTailConfirmation(text, chunkMs) : false
