@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin, hasServiceRoleKey } from "@/lib/supabaseAdmin";
 import { DIRECTIONS, emptyModel } from "@/lib/predict/model.mjs";
 import type { Direction } from "@/lib/predict/model.mjs";
+import { getUserFromRequest } from "@/lib/authServer";
+import { mayUsePredict, PREDICT_PRIVATE_HEADERS } from "@/lib/predict/access";
 
 export const runtime = "nodejs";
 
@@ -31,12 +33,22 @@ function parseDirection(value: string | null): Direction | null {
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const direction = parseDirection(req.nextUrl.searchParams.get("direction"));
 
+  // Founders only (lib/predict/access.ts). Signed out: 401. Signed in, not a
+  // founder: no model — the engine's own "predict nothing", so typing works.
+  const user = await getUserFromRequest(req);
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in." }, { status: 401, headers: PREDICT_PRIVATE_HEADERS });
+  }
+  if (!mayUsePredict(user)) {
+    return NextResponse.json({ model: null, builtAt: null, trained: false }, { headers: PREDICT_PRIVATE_HEADERS });
+  }
+
   // No model was ever built for this pair, and none ever will be until there
   // is history in it. `model: null` is the engine's own no-op signal.
   if (direction === null) {
     return NextResponse.json(
       { model: null, builtAt: null, trained: false },
-      { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=86400" } }
+      { headers: PREDICT_PRIVATE_HEADERS }
     );
   }
 
@@ -66,7 +78,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       {
         // Fresh enough for a nightly-rebuilt model; served fast from the edge
         // cache, revalidated in the background.
-        headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=86400" }
+        headers: PREDICT_PRIVATE_HEADERS
       }
     );
   } catch (e) {

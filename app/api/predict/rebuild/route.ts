@@ -3,6 +3,7 @@ import { supabaseAdmin, hasServiceRoleKey } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
 // The build core is plain ESM JS (shared with scripts/build-predict-model.mjs).
 import { buildAllModels, DIRECTIONS } from "@/lib/predict/model.mjs";
+import { founderUserIds, mayUsePredict } from "@/lib/predict/access";
 
 export const runtime = "nodejs";
 // Rebuilding scans the whole history; never cache and never statically optimize.
@@ -12,15 +13,25 @@ export const maxDuration = 60;
 const HISTORY_TABLE = "taos_lite_translations";
 const MODEL_TABLE = "taos_lite_predict_models";
 
-// Page through the full history with the service-role client (bypasses RLS so
-// the model sees BOTH Tom's and Liz's messages). READ-ONLY.
+const USERS_PAGE = 1000;
+
+// Page through the FOUNDERS' history with the service-role client (it bypasses
+// RLS so the model sees both Tom's and Liz's messages — and so the filter on
+// user_id below is the only thing keeping everyone else's out). READ-ONLY.
 async function fetchAllRows(): Promise<Array<{ original_text: string; created_at: string }>> {
   const rows: Array<{ original_text: string; created_at: string }> = [];
+  const founders = await founderUserIds(async (page) => {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: USERS_PAGE });
+    if (error) throw error;
+    return { users: data.users, more: data.users.length === USERS_PAGE };
+  });
+  if (founders.length === 0) return rows;
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabaseAdmin
       .from(HISTORY_TABLE)
       .select("original_text, created_at")
+      .in("user_id", founders)
       .order("created_at", { ascending: false })
       .range(from, from + PAGE - 1);
     if (error) throw error;
@@ -112,6 +123,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const user = await getUserFromRequest(req);
   if (!user) {
     return NextResponse.json({ error: "Please sign in to rebuild." }, { status: 401 });
+  }
+  if (!mayUsePredict(user)) {
+    return NextResponse.json({ error: "Suggestions aren't available on this account." }, { status: 403 });
   }
   try {
     return await rebuild();

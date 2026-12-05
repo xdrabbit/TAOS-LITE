@@ -4,6 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { predict } from "@/lib/predict/engine";
 import type { PredictModel } from "@/lib/predict/model.mjs";
+
+type PredictModelResponse = { model?: PredictModel | null; builtAt?: string | null; trained?: boolean };
+
+// The model is someone's own words (lib/predict/access.ts): founders only, so
+// the request carries the sign-in token. Signed out → no model, typing works.
+async function loadPredictModel(direction: string): Promise<PredictModelResponse> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { model: null, builtAt: null, trained: false };
+  const res = await fetch(`/api/predict/model?direction=${direction}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!res.ok) return { model: null, builtAt: null, trained: false };
+  return (await res.json()) as PredictModelResponse;
+}
 import { languageNative } from "@/lib/languages/catalog";
 import { LanguagePillRow, LanguageSheet } from "./LanguagePicker";
 import { copyFor } from "@/lib/chrome/copy";
@@ -99,8 +114,7 @@ export function TranslateShell(): JSX.Element {
   useEffect(() => {
     let cancelled = false;
     setModel(null);
-    fetch(`/api/predict/model?direction=${direction}`)
-      .then((r) => r.json())
+    loadPredictModel(direction)
       .then((data: { model?: PredictModel | null; builtAt?: string | null; trained?: boolean }) => {
         if (cancelled) return;
         setModel(data.model ?? null);
@@ -193,12 +207,7 @@ export function TranslateShell(): JSX.Element {
       const payload = (await res.json().catch(() => ({}))) as { builtAt?: string; error?: string };
       if (!res.ok) throw new Error(payload.error || "Rebuild failed.");
       // Reload the freshly-built model for the current direction.
-      const mres = await fetch(`/api/predict/model?direction=${direction}`);
-      const mdata = (await mres.json()) as {
-        model?: PredictModel | null;
-        builtAt?: string | null;
-        trained?: boolean;
-      };
+      const mdata = await loadPredictModel(direction);
       setModel(mdata.model ?? null);
       setBuiltAt(mdata.builtAt ?? payload.builtAt ?? null);
       setTrained(mdata.trained !== false);
