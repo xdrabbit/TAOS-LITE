@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { authHeaders } from "@/lib/authClient";
-import { isFounder } from "@/lib/release";
 import { supabase } from "@/lib/supabase";
 
 // v1 release gate (see lib/release.ts): wraps a held-back page. Founders get
@@ -81,17 +80,22 @@ export function FounderGate({
     };
   }, []);
 
-  const clientAllowed = publicRelease || isFounder(session?.user?.email);
+  // The founder list is server-only (lib/release.ts), so the browser can no
+  // longer answer "founder?" itself: every signed-in visitor to a held-back
+  // page asks the server — accessCheck if the page names one, else
+  // /api/founder.
+  const clientAllowed = publicRelease;
   const userId = session?.user?.id ?? null;
-  const asksServer = Boolean(accessCheck) && ready && !clientAllowed && userId !== null;
+  const check = accessCheck ?? "/api/founder";
+  const asksServer = ready && !clientAllowed && userId !== null;
 
   useEffect(() => {
-    if (!asksServer || !accessCheck || !userId) return;
+    if (!asksServer || !userId) return;
     let active = true;
     (async () => {
       let allowed = false;
       try {
-        const res = await fetch(accessCheck, {
+        const res = await fetch(check, {
           method: "POST",
           headers: await authHeaders(),
           cache: "no-store"
@@ -106,7 +110,7 @@ export function FounderGate({
     return () => {
       active = false;
     };
-  }, [asksServer, accessCheck, userId]);
+  }, [asksServer, check, userId]);
 
   const answered = asksServer && serverAnswer?.userId === userId;
   const allowed = clientAllowed || (answered && serverAnswer?.allowed === true);

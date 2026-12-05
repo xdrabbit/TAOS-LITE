@@ -294,7 +294,7 @@ describe("the cap is tiered: ten minutes is a paid benefit", () => {
     const shell = readFileSync("components/TranslatorShell.tsx", "utf8");
     expect(shell).toContain("const subscriber = isSubscriber(profile);");
     expect(shell).toContain(
-      "const turnCapMs = homeTurnCapMs(subscriber || isFounder(email), maxTurnMs, maxTurnFreeMs);"
+      "const turnCapMs = homeTurnCapMs(subscriber || founder, maxTurnMs, maxTurnFreeMs);"
     );
     expect(shell).toContain("maxTurnFreeMs = HOME_MAX_TURN_FREE_MS_DEFAULT");
     // Nothing in the shell still counts down to the paid cap directly.

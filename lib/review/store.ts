@@ -372,7 +372,7 @@ export interface ReviewSpeaker {
  */
 export async function listReviewSpeakers(): Promise<ReviewSpeaker[]> {
   requireAdmin();
-  const emails = [...founderEmails(process.env.NEXT_PUBLIC_FOUNDER_EMAILS)];
+  const emails = [...founderEmails()];
   const { data, error } = await supabaseAdmin.from("profiles").select("id, email").in("email", emails);
   if (error) throw new ReviewStoreError(`Could not list speakers: ${error.message}`, "speakers_failed");
   return ((data ?? []) as Array<{ id: string; email: string | null }>)

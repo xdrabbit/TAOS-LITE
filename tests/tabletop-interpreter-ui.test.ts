@@ -52,6 +52,12 @@ vi.mock("@/lib/authClient", () => ({
   authHeaders: async () => ({})
 }));
 
+// Founder-ness is the server's answer now (lib/founderClient.ts): answer as the server would for world.email.
+vi.mock("@/lib/founderClient", () => ({
+  askFounder: async () => (process.env.TAOS_FOUNDER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).includes(world.email.toLowerCase()),
+  useFounder: () => false
+}));
+
 // ── a fake engine: everything the real one hands the screen, no microphone ──
 
 interface FakeSession {

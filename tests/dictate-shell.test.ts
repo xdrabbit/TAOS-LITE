@@ -26,6 +26,12 @@ vi.mock("@/lib/authClient", () => ({
 
 vi.mock("@/lib/wakeLock", () => ({ keepWake: () => () => {} }));
 
+// Founder-ness is the server's answer now (lib/founderClient.ts): answer as the server would for signedInAs.
+vi.mock("@/lib/founderClient", () => ({
+  askFounder: async () => signedInAs !== null && (process.env.TAOS_FOUNDER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).includes(signedInAs.toLowerCase()),
+  useFounder: () => false
+}));
+
 let signedInAs: string | null = null;
 
 interface Sent {

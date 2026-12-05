@@ -31,9 +31,14 @@ vi.mock("@/lib/tts/speech", () => ({
 
 vi.mock("@/lib/wakeLock", () => ({ keepWake: () => () => {} }));
 
+// Founder-ness is the server's answer now (lib/founderClient.ts).
+let founderAnswer = false;
+vi.mock("@/lib/founderClient", () => ({ useFounder: () => founderAnswer, askFounder: async () => founderAnswer }));
+
 afterEach(() => cleanup());
 
 async function mount(email: string, googleTtsEnabled: boolean) {
+  founderAnswer = email === "xdrabbit@gmail.com";
   const { TranslatorShell } = await import("@/components/TranslatorShell");
   const { DevicePairProvider } = await import("@/lib/translate/useLanguagePair");
   render(

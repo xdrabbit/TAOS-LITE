@@ -5,7 +5,8 @@
 // CALL_ALLOWLIST_EMAILS is server-only (lib/release.ts), so an outside test
 // pair's browser has no way to know its owner is allowed. FounderGate asks
 // /api/call/access instead. What this file pins is the behaviour around that
-// question, not the question: founders never wait on it, a "no" or a network
+// question, not the question: founders are recognised by it too (the founder
+// list is server-only since 2026-12-04), a "no" or a network
 // failure bounces home (fail closed), and — the one that would hurt on a real
 // call — Supabase's hourly token refresh does not re-ask and unmount a /call
 // that is mid-conversation.
@@ -60,11 +61,12 @@ async function renderGate(props: Record<string, unknown>) {
 }
 
 describe("FounderGate with accessCheck (the /call page)", () => {
-  it("lets a founder straight in without asking the server", async () => {
+  it("lets a founder in on the server's yes (the browser has no founder list since 2026-12-04)", async () => {
     currentSession = session("xdrabbit@gmail.com");
+    fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
     await renderGate({ deny: "home", accessCheck: "/api/call/access" });
     expect(await screen.findByText("CALL SCREEN")).toBeTruthy();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect((fetchSpy.mock.calls[0] as [string])[0]).toBe("/api/call/access");
   });
 
   it("lets a listed test pair in when the server says 204, sending the token", async () => {
@@ -126,11 +128,28 @@ describe("FounderGate with accessCheck (the /call page)", () => {
   });
 });
 
-describe("FounderGate without accessCheck (/video, /fast) is unchanged", () => {
-  it("never asks the server, and a non-founder gets the card", async () => {
+describe("FounderGate without accessCheck (/video, /fast) asks /api/founder", () => {
+  it("a non-founder (404) gets the card", async () => {
     currentSession = session("ana@example.com");
+    fetchSpy.mockResolvedValue(new Response(null, { status: 404 }));
     await renderGate({});
     expect(await screen.findByText("Coming soon · Próximamente")).toBeTruthy();
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/founder");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok-1");
+  });
+
+  it("a founder (204) gets the screen", async () => {
+    currentSession = session("xdrabbit@gmail.com");
+    fetchSpy.mockResolvedValue(new Response(null, { status: 204 }));
+    await renderGate({});
+    expect(await screen.findByText("CALL SCREEN")).toBeTruthy();
+  });
+
+  it("a page that has shipped (publicRelease) never asks", async () => {
+    currentSession = session("ana@example.com");
+    await renderGate({ publicRelease: true });
+    expect(await screen.findByText("CALL SCREEN")).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

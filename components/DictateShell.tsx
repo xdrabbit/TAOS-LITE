@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { authHeaders, jsonAuthHeaders, sessionEmail } from "@/lib/authClient";
+import { authHeaders, jsonAuthHeaders } from "@/lib/authClient";
 import { copyFor, fill } from "@/lib/chrome/copy";
 import {
   DEFAULT_DICTATE_MODE,
@@ -27,7 +27,7 @@ import {
   SHEET_LANGUAGES
 } from "@/lib/languages/catalog";
 import { fetchWithRetry, isConnectionError } from "@/lib/net";
-import { isFounder } from "@/lib/release";
+import { askFounder } from "@/lib/founderClient";
 import {
   createChunkedRecorder,
   type ChunkedRecorder,
@@ -193,8 +193,8 @@ export function DictateShell(): JSX.Element {
 
   useEffect(() => {
     let live = true;
-    void sessionEmail().then((email) => {
-      if (live) founderRef.current = isFounder(email);
+    void askFounder().then((yes) => {
+      if (live) founderRef.current = yes;
     });
     return () => {
       live = false;

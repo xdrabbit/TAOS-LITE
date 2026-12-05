@@ -172,18 +172,27 @@ describe("isFounder", () => {
     expect(isFounder(undefined)).toBe(false);
   });
 
-  it("adds founders from NEXT_PUBLIC_FOUNDER_EMAILS (comma-separated, trimmed, case-folded)", () => {
-    process.env.NEXT_PUBLIC_FOUNDER_EMAILS = " Liz@Example.com , second@example.com ,";
+  it("reads founders from the server-only TAOS_FOUNDER_EMAILS (comma-separated, trimmed, case-folded)", () => {
+    const saved = process.env.TAOS_FOUNDER_EMAILS;
+    process.env.TAOS_FOUNDER_EMAILS = " Liz@Example.com , second@example.com ,";
     expect(isFounder("liz@example.com")).toBe(true);
     expect(isFounder("second@example.com")).toBe(true);
-    expect(isFounder("xdrabbit@gmail.com")).toBe(true);
     expect(isFounder("customer@example.com")).toBe(false);
+    process.env.TAOS_FOUNDER_EMAILS = saved;
   });
 
-  it("founderEmails always contains the hardcoded founders", () => {
-    expect(founderEmails(undefined).has("xdrabbit@gmail.com")).toBe(true);
-    expect(founderEmails(undefined).has("lizmariett@gmail.com")).toBe(true);
-    expect(founderEmails("a@b.com").has("a@b.com")).toBe(true);
+  it("nobody is a founder when the list is unset (the browser's view)", () => {
+    expect(founderEmails("").size).toBe(0);
+    const saved = process.env.TAOS_FOUNDER_EMAILS;
+    delete process.env.TAOS_FOUNDER_EMAILS;
+    expect(isFounder("xdrabbit@gmail.com")).toBe(false);
+    process.env.TAOS_FOUNDER_EMAILS = saved;
+  });
+
+  it("no founder email is hardcoded in lib/release.ts (it ships to every browser)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../lib/release.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/[a-z0-9._%+-]+@gmail\.com/i);
   });
 });
 
@@ -310,7 +319,10 @@ describe("callVisibleTo (founders now, everyone only when the flag ships)", () =
     // because each surface grew its own idea of who was allowed, so this
     // pins that none of them re-derives the answer from isFounder directly.
     expect(read("app/call/page.tsx")).toContain("<FounderGate");
-    expect(read("components/TranslatorShell.tsx")).toContain("callVisibleTo(email)");
+    // The nav can't call callVisibleTo(email) any more: the founder list is
+    // server-only (2026-12-04), so it combines the same flag with the
+    // server's founder answer — callVisibleTo's browser half, unchanged.
+    expect(read("components/TranslatorShell.tsx")).toContain("const callVisible = callEnabled() || founder;");
     expect(read("app/api/call/realtime/route.ts")).toContain("callVisibleTo(email)");
   });
 
