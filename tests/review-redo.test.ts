@@ -249,7 +249,12 @@ describe("where Redo appears", () => {
 
   it("home: only a turn the server kept, and only for a founder", () => {
     expect(home).toMatch(/setReviewId\(typeof payload\.reviewId === "string" && founder \? payload\.reviewId : null\)/);
-    expect(home).toMatch(/\{reviewId \? \(\s*<button[^>]*data-redo-button/);
+    // Redo moved into the More sheet on 2026-12-05 (components/ResultActions.tsx).
+    // The rule did not: home offers it only with a reviewId, and the sheet
+    // draws the button only when it was handed a handler.
+    expect(home).toMatch(/onRedo=\{reviewId && !textOnlyTarget \? \(\) => void redoLast\(\) : undefined\}/);
+    const actions = readFileSync(new URL("../components/ResultActions.tsx", import.meta.url), "utf8");
+    expect(actions).toMatch(/\{onRedo \? \(\s*<button[^>]*data-redo-button/);
     expect(home).toContain('form.append("rec_ms"');
     expect(home).toContain('fetch("/api/review/redo"');
   });
