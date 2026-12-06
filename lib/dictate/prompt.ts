@@ -70,14 +70,18 @@ const STYLE_LINES: Record<DictateStyle, string> = {
 };
 
 /**
- * How a styled TRANSLATION addresses its reader. Formal and Professional are
- * usted; Conversational and Casual keep the house default, tú. New behaviour
- * for this screen only — the pinned default is untouched
- * (tests/meaning-first-rule.test.ts). Pendiente: Liz confirms before this
- * goes past founders.
+ * How a styled TRANSLATION addresses its reader. Only Formal is usted; every
+ * other style keeps the house default, tú.
+ *
+ * Professional was usted too until 2026-12-06. Tom: "The pronouns are a mess
+ * in this professional translation. Every time it says 'he,' I said 'you'."
+ * Usted conjugates like he/she, so a Professional message to someone close
+ * read as if it were about a third person. Professional means polished, not
+ * distant; it now matches the house default (lib/translate/prompts.ts, where
+ * Liz's own field report already chose tú between partners).
  */
 export function registerForStyle(style: DictateStyle): Register {
-  return style === "formal" || style === "professional" ? "usted" : "tu";
+  return style === "formal" ? "usted" : "tu";
 }
 
 /**
