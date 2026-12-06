@@ -149,10 +149,10 @@ describe("nothing is softened — EXPLICIT_RULE everywhere", () => {
   });
 });
 
-describe("register when translating — usted for the two formal styles", () => {
-  it("splits Formal/Professional from Conversational/Casual", () => {
+describe("register when translating — usted for Formal only", () => {
+  it("keeps every style but Formal in tú (Professional too, 2026-12-06)", () => {
     expect(registerForStyle("formal")).toBe("usted");
-    expect(registerForStyle("professional")).toBe("usted");
+    expect(registerForStyle("professional")).toBe("tu");
     expect(registerForStyle("conversational")).toBe("tu");
     expect(registerForStyle("casual")).toBe("tu");
     expect(registerForStyle("romantic")).toBe("tu");
