@@ -157,13 +157,14 @@ describe("nothing in the nav is smaller than a fingertip", () => {
     // they are full-menu-width already — but 40 is still under the floor.
     const h = header();
     const items = h.match(/role="menuitem"/g) ?? [];
-    // A founder sees sixteen launcher tiles and four account rows (Study, the
+    // A founder sees sixteen launcher tiles and five account rows (Delete
+    // account, the fifth row, arrived 2026-12-06; Study, the
     // eleventh, arrived with #74 after the grid was designed; Your voice —
     // /demo, founders-only — is the twelfth; the public /voz's founder tile
     // is the thirteenth; Taokie, the founders-only walkie, the fourteenth;
     // Review, the founders-only translation review, the fifteenth; Dictate,
     // founders-only styled dictation, the sixteenth).
-    expect(items.length).toBe(20);
+    expect(items.length).toBe(21);
     // Every menu item — including every tile in the launcher grid, which is
     // where a 44px floor is easiest to lose, since a tile is sized by its own
     // padding rather than by the width of a menu — plus every pill in the row

@@ -41,6 +41,8 @@ const REACHABLE: Record<string, Array<keyof typeof SURFACES>> = {
   vision: ["app"],
   about: ["app", "landing"],
   guide: ["app", "landing"],
+  // The web way to delete an account (2026-12-06), from the account menu.
+  "delete-account": ["app"],
   "love-in-translation": ["landing"],
   try: ["landing"]
 };
@@ -261,7 +263,7 @@ describe("the nav is three tiers, and each holds its own kind of thing", () => {
   /** Every surface, gates aside. "" is the home screen, href="/". */
   const GRID = ["", "translate", "live", "tabletop", "chat", "vision"];
   /** Identity, and the two reading screens that go with it. */
-  const AVATAR = ["guide", "about"];
+  const AVATAR = ["guide", "about", "delete-account"];
 
   for (const screen of PILLS) {
     it(`/${screen} is one touch from the pill row`, () => {

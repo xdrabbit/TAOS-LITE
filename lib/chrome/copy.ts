@@ -132,6 +132,7 @@ const EN = {
   navHistory: "History",
   navGuide: "How to use TAOS",
   navAbout: "About TAOS",
+  navDeleteAccount: "Delete account",
   navSignOut: "Sign out",
 
   // ── Live (/live) — the style toggle ─────────────────────────────────────
@@ -748,6 +749,7 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     navHistory: "Historial",
     navGuide: "Cómo usar",
     navAbout: "Acerca de TAOS",
+    navDeleteAccount: "Eliminar cuenta", // pendiente de revisión por Liz
     navSignOut: "Salir",
 
     // ── En vivo (/live) — PLACEHOLDERS escritos por un agente el 2026-11-15.

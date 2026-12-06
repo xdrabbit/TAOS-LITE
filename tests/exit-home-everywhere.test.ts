@@ -108,6 +108,7 @@ const SCREENS: Record<string, Loader> = {
   review: async () => (await import("@/components/review/ReviewShell")).ReviewShell,
   about: async () => (await import("@/app/about/page")).default,
   guide: async () => (await import("@/app/guide/page")).default,
+  "delete-account": async () => (await import("@/app/delete-account/page")).default,
   "love-in-translation": async () => (await import("@/app/love-in-translation/page")).default
 };
 
