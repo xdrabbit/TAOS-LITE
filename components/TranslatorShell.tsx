@@ -1978,6 +1978,16 @@ export function TranslatorShell({
                     >
                       {nav.navAbout}
                     </a>
+                    {/* Deleting the account is a page of its own (/delete-account):
+                        it says what goes and what stays before anything happens. */}
+                    <a
+                      href="/delete-account"
+                      role="menuitem"
+                      aria-label={nav.navDeleteAccount}
+                      className="flex min-h-[44px] w-full items-center border-t border-white/10 px-4 py-2.5 text-left text-sm text-amber-100/70 transition hover:bg-amber-400/10"
+                    >
+                      {nav.navDeleteAccount}
+                    </a>
                     <button
                       type="button"
                       role="menuitem"
