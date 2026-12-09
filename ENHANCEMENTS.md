@@ -1291,7 +1291,7 @@ blank.
   the user know." Straight to production by Tom's call (rare failure, hard to
   stage). Spanish strings pendiente de revisión por Liz. iPhone web pages
   cannot vibrate, so the warning is a pulsing banner, no buzz.
-  (shipped 2026-12-09, PR #PRNUM)
+  (shipped 2026-12-09, PR #170)
 - Dictate — Wispr-style styled dictation, plus a paste-in Decoder
   (`/dictate`, founders only). Tap, talk, tap: clean text back in one of four
   styles (Formal, Professional, Conversational, Casual), in the language
