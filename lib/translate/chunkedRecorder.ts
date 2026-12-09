@@ -43,6 +43,12 @@ export interface ChunkedRecorderOptions {
   chunkMs: number;
   /** Each chunk, in order, once its recorder has flushed. */
   onChunk: (chunk: RecordedChunk) => void;
+  /**
+   * Every slice the recorder flushes (once a second), as it arrives, so the
+   * owner can keep it on the phone (lib/translate/turnStore.ts). `seq` counts
+   * from 0 within the chunk; joined in order, a chunk's slices are its file.
+   */
+  onData?: (index: number, seq: number, data: Blob) => void;
   /** A recorder error mid-turn; the owner finishes the turn. */
   onError?: (event: Event) => void;
   now?: () => number;
@@ -87,8 +93,17 @@ export function createChunkedRecorder(options: ChunkedRecorderOptions): ChunkedR
     const startedAt = now();
     let stoppedAt: number | null = null;
     let endsTurn = false;
+    let seq = 0;
     recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) parts.push(ev.data);
+      if (ev.data && ev.data.size > 0) {
+        parts.push(ev.data);
+        try {
+          options.onData?.(index, seq, ev.data);
+        } catch {
+          // Saving is a safety net; it never costs the recording.
+        }
+        seq += 1;
+      }
     };
     recorder.onerror = (ev) => options.onError?.(ev);
     recorder.onstop = () => {

@@ -1276,6 +1276,22 @@ blank.
 
 ## Shipped
 
+- Never lose a home turn — every second of a home-screen turn is saved on the
+  phone (IndexedDB) as it is heard and kept until its translation comes back
+  or the person taps Delete. A failed 4:30 chunk, or two missed heartbeats to
+  `/api/ping` (every 10 s while recording), shows "Sin señal — tu audio está
+  guardado en el teléfono. Sigue hablando." at once; a failed chunk is tried
+  again from its audio before it becomes `[audio perdido]`. A final send that
+  still fails keeps the audio, shows Reintentar, and resends by itself when the
+  signal returns (online / page visible / every 30 s, at most 5 times). A turn
+  left unsent — app closed, phone died — is offered as Enviar / Borrar the
+  next time home opens. Origin: Liz, 2026-12-08, lost ten minutes of a serious
+  conversation to "Problema de conexión"; Tom, 2026-12-09: "we try the easy
+  things, and if the easy things don't work, we save on the phone and we let
+  the user know." Straight to production by Tom's call (rare failure, hard to
+  stage). Spanish strings pendiente de revisión por Liz. iPhone web pages
+  cannot vibrate, so the warning is a pulsing banner, no buzz.
+  (shipped 2026-12-09, PR #PRNUM)
 - Dictate — Wispr-style styled dictation, plus a paste-in Decoder
   (`/dictate`, founders only). Tap, talk, tap: clean text back in one of four
   styles (Formal, Professional, Conversational, Casual), in the language

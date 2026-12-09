@@ -56,6 +56,16 @@ import {
   type RecordedChunk
 } from "@/lib/translate/chunkedRecorder";
 import {
+  appendSlice,
+  deleteTurn,
+  finishChunk,
+  loadPendingTurn,
+  markEnded,
+  saveTurnMeta,
+  type RecoveredTurn
+} from "@/lib/translate/turnStore";
+import {
+  formatClock,
   HOME_MAX_TURN_FREE_MS_DEFAULT,
   HOME_MAX_TURN_MS_DEFAULT,
   homeTurnCapMs,
@@ -195,6 +205,45 @@ interface TurnPart {
   blob: Blob;
   ms: number;
   result: Promise<ChunkResult>;
+}
+
+// ── Never lose a turn (2026-12-09) ─────────────────────────────────────────
+// Liz, 12/8: ten minutes of a serious conversation, then "Problema de
+// conexión" and no way to send it again. Tom, 12/9: "we try the easy things,
+// and if the easy things don't work, we save on the phone and we let the user
+// know." The chain, in order:
+//   1. every second of a turn is saved on the phone as it is heard
+//      (lib/translate/turnStore.ts) — first, not as a last resort;
+//   2. a failed chunk or final send is retried quietly (lib/net.ts, and a
+//      failed chunk once more from its saved audio before it is marked lost);
+//   3. a heartbeat (/api/ping) every PING_EVERY_MS while recording, and any
+//      failed chunk, show "No signal — your audio is saved, keep talking" at
+//      once, not ten minutes later;
+//   4. a final send that still fails keeps the turn and offers Retry, and
+//      resends by itself when the signal is back (at most AUTO_RETRY_LIMIT
+//      times); a turn left unsent — app closed, phone died — is offered again
+//      (Send / Delete) the next time the home screen opens.
+// A turn is deleted from the phone only after its translation comes back, or
+// when the person taps Delete.
+const PING_EVERY_MS = 10000;
+const PING_TIMEOUT_MS = 4000;
+/** Missed heartbeats in a row before the warning shows. */
+const PING_MISSES_TO_WARN = 2;
+const AUTO_RETRY_EVERY_MS = 30000;
+const AUTO_RETRY_LIMIT = 5;
+
+/** A turn id in UUID form — the server's turn_id field only takes one. */
+function newTurnId(): string {
+  try {
+    if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  } catch {
+    // Not a secure context; fall through.
+  }
+  const hex = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx";
+  return hex.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
 }
 
 // The turn being recorded. Direction and pair are fixed at the first tap —
@@ -358,6 +407,12 @@ export function TranslatorShell({
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [redo, setRedo] = useState<{ original: string; translation: string; model: string } | null>(null);
   const [redoState, setRedoState] = useState<"idle" | "busy" | "failed" | "gone">("idle");
+  // Never lose a turn (see the header above newTurnId).
+  const [signalLost, setSignalLost] = useState(false);
+  // After a failed send: "auto" (connection or server trouble — Retry, and
+  // resend by itself) or "manual" (Retry only); null when nothing is held.
+  const [retryKind, setRetryKind] = useState<"auto" | "manual" | null>(null);
+  const [pending, setPending] = useState<RecoveredTurn | null>(null);
   const [wrappingUp, setWrappingUp] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Two menus, and the names say which is which now: the nine-dot GRID is the
@@ -385,6 +440,12 @@ export function TranslatorShell({
   const lastBlobRef = useRef<Blob | null>(null);
   const lastMimeRef = useRef<string>("");
   const lastTurnMsRef = useRef(0);
+  const lastTurnIdRef = useRef("");
+  const lastDirRef = useRef<{ src: string; tgt: string; flip: boolean } | null>(null);
+  const autoRetriesRef = useRef(0);
+  const retryLastRef = useRef<(fromTap: boolean) => void>(() => {});
+  const pingRef = useRef<number | null>(null);
+  const pingMissesRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const resultAudioRef = useRef<Blob | null>(null);
@@ -495,6 +556,45 @@ export function TranslatorShell({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A turn left on the phone by an earlier visit (closed app, dead battery,
+  // no signal) is offered the moment the home screen opens.
+  useEffect(() => {
+    void refreshPending();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Recording, and the phone itself says it went offline: warn at once.
+  useEffect(() => {
+    if (status !== "recording") return;
+    const onOffline = () => setSignalLost(true);
+    window.addEventListener("offline", onOffline);
+    return () => window.removeEventListener("offline", onOffline);
+  }, [status]);
+
+  // A send that failed on connection or server trouble resends by itself:
+  // when the phone comes back online, when the page is looked at again, and
+  // every AUTO_RETRY_EVERY_MS — at most AUTO_RETRY_LIMIT times per turn.
+  useEffect(() => {
+    if (status !== "error" || retryKind !== "auto") return;
+    const attempt = () => {
+      if (autoRetriesRef.current >= AUTO_RETRY_LIMIT) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      autoRetriesRef.current += 1;
+      retryLastRef.current(false);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") attempt();
+    };
+    window.addEventListener("online", attempt);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(attempt, AUTO_RETRY_EVERY_MS);
+    return () => {
+      window.removeEventListener("online", attempt);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [status, retryKind]);
 
   // The screen must never sleep mid-dictation — but it must be allowed to
   // sleep between dictations. This used to acquire at mount and want the lock
@@ -697,7 +797,38 @@ export function TranslatorShell({
       window.clearInterval(capTickRef.current);
       capTickRef.current = null;
     }
+    stopPing();
     stopRamp();
+  }
+
+  // The heartbeat while recording: a dead connection shows in seconds, not at
+  // the next 4.5-minute chunk. It never touches the recording.
+  function stopPing() {
+    if (pingRef.current !== null) {
+      window.clearInterval(pingRef.current);
+      pingRef.current = null;
+    }
+  }
+
+  function startPing() {
+    stopPing();
+    pingMissesRef.current = 0;
+    pingRef.current = window.setInterval(() => {
+      void (async () => {
+        try {
+          const signal =
+            typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+              ? AbortSignal.timeout(PING_TIMEOUT_MS)
+              : undefined;
+          const res = await fetch("/api/ping", { cache: "no-store", signal });
+          if (!res.ok) throw new Error(`ping ${res.status}`);
+          pingMissesRef.current = 0;
+        } catch {
+          pingMissesRef.current += 1;
+          if (pingMissesRef.current >= PING_MISSES_TO_WARN) setSignalLost(true);
+        }
+      })();
+    }, PING_EVERY_MS);
   }
 
   // The shared file's cover art, fetched once the first line is on screen so
@@ -948,6 +1079,8 @@ export function TranslatorShell({
 
   async function startRecording() {
     setError(null);
+    setSignalLost(false);
+    setRetryKind(null);
     if (trialBlocked) return; // free translations used up — show upgrade instead
     blessAudio();
     // Take the wake lock inside the tap gesture — the moment that matters,
@@ -969,7 +1102,7 @@ export function TranslatorShell({
       mimeRef.current = mime;
       const knobs = longTurnKnobs(typeof window === "undefined" ? "" : window.location.search, founder);
       const turn: RecordingTurn = {
-        id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : "",
+        id: newTurnId(),
         parts: [],
         src: autoDetect ? "auto" : source,
         tgt: autoDetect ? "auto" : target,
@@ -977,6 +1110,17 @@ export function TranslatorShell({
         failIndex: knobs.failIndex
       };
       turnRef.current = turn;
+      // Kept on the phone from the first second (lib/translate/turnStore.ts).
+      void saveTurnMeta({
+        id: turn.id,
+        createdAt: Date.now(),
+        src: turn.src,
+        tgt: turn.tgt,
+        pair: [pair[0], pair[1]],
+        mime,
+        chunkMs: {},
+        ended: false
+      });
       // One turn, one or more recordings on this stream
       // (lib/translate/chunkedRecorder.ts). The bitrate is constrained so
       // even a full chunk stays a small upload (see AUDIO_BITS_PER_SECOND) —
@@ -988,7 +1132,11 @@ export function TranslatorShell({
         mime,
         bitsPerSecond: AUDIO_BITS_PER_SECOND,
         chunkMs: knobs.chunkMs,
+        onData: (index, seq, data) => {
+          void appendSlice({ turnId: turn.id, chunk: index, seq, blob: data });
+        },
         onChunk: (chunk) => {
+          void finishChunk(turn.id, chunk.index, chunk.ms);
           if (chunk.final) void handleRecordingStopped(turn, chunk);
           else startPart(turn, chunk);
         },
@@ -1025,6 +1173,7 @@ export function TranslatorShell({
       pulsePhaseRef.current = 0;
       lastTickRef.current = 0;
       capTickRef.current = window.setInterval(() => checkTurnRef.current(), 1000);
+      startPing();
       rafRef.current = requestAnimationFrame(tickRamp);
     } catch {
       setStatus("error");
@@ -1099,11 +1248,13 @@ export function TranslatorShell({
   // A chunk closed and the speaker is still talking: send it now, so by the
   // time they stop only the last chunk is left to wait for.
   function startPart(turn: RecordingTurn, chunk: RecordedChunk) {
-    turn.parts[chunk.index] = {
-      blob: chunk.blob,
-      ms: chunk.ms,
-      result: transcribePart(turn, chunk.index, chunk.blob, chunk.ms, turn.src, turn.tgt)
-    };
+    const result = transcribePart(turn, chunk.index, chunk.blob, chunk.ms, turn.src, turn.tgt);
+    turn.parts[chunk.index] = { blob: chunk.blob, ms: chunk.ms, result };
+    // The speaker is still talking: say so NOW. The audio is safe on the
+    // phone, and the chunk is tried again when the turn is sent.
+    void result.then((r) => {
+      if (r.text === null && turnRef.current === turn) setSignalLost(true);
+    });
   }
 
   async function handleRecordingStopped(turn: RecordingTurn, last: RecordedChunk) {
@@ -1113,7 +1264,10 @@ export function TranslatorShell({
     turnRef.current = null;
     const parts = turn.parts.filter(Boolean);
     const turnMs = performance.now() - recordStartRef.current;
+    setSignalLost(false);
+    void markEnded(turn.id, turnMs);
     if (turnMs < MIN_TURN_DURATION_MS) {
+      void deleteTurn(turn.id);
       setStatus("error");
       setError(s.tooShort);
       return;
@@ -1123,6 +1277,7 @@ export function TranslatorShell({
       // audio (e.g. the page was suspended) produced no translation and no
       // error. Surface it instead so the turn never fails invisibly.
       console.error("[translate] no audio captured (empty recording blob)");
+      void deleteTurn(turn.id);
       setStatus("error");
       setError(s.noAudio);
       return;
@@ -1134,6 +1289,7 @@ export function TranslatorShell({
     // earlier chunks are already at the server.
     if (parts.length === 0 && (await isClipSilent(blob, turnMs))) {
       console.error("[translate] silent clip (peak under floor) — not sent");
+      void deleteTurn(turn.id);
       setStatus("error");
       setError(s.noAudio);
       return;
@@ -1146,6 +1302,8 @@ export function TranslatorShell({
     lastLongTurnRef.current =
       parts.length > 0 ? { id: turn.id, parts, finalMs: last.ms, failIndex: turn.failIndex } : null;
     preTurnContextRef.current = contextRef.current;
+    lastTurnIdRef.current = turn.id;
+    autoRetriesRef.current = 0;
     await translateBlob(blob, mime, turn.src, turn.tgt);
   }
 
@@ -1159,6 +1317,8 @@ export function TranslatorShell({
     { flip = false }: { flip?: boolean } = {}
   ) {
     const contextBase = flip ? preTurnContextRef.current : contextRef.current;
+    lastDirRef.current = { src, tgt, flip };
+    setRetryKind(null);
     setOriginal("");
     setTranslation("");
     showSegments(null);
@@ -1167,6 +1327,7 @@ export function TranslatorShell({
     setRedo(null);
     setRedoState("idle");
     setStatus("processing");
+    let httpStatus = 0;
     try {
       const form = new FormData();
       if (blob.size > 0) form.append("audio", blob, fileNameFor(mime));
@@ -1187,6 +1348,16 @@ export function TranslatorShell({
             flip ? transcribePart({ id: long.id, pair, failIndex: long.failIndex }, i, part.blob, part.ms, src, tgt) : part.result
           )
         );
+        // A chunk that failed while the speaker talked gets one more try from
+        // its audio before it becomes "[audio lost]". A success is kept, so a
+        // Retry never sends that chunk again.
+        for (let i = 0; i < prior.length; i += 1) {
+          if (prior[i].text !== null) continue;
+          const part = long.parts[i];
+          const again = await transcribePart({ id: long.id, pair, failIndex: long.failIndex }, i, part.blob, part.ms, src, tgt);
+          prior[i] = again;
+          if (again.text !== null && !flip) part.result = Promise.resolve(again);
+        }
         form.append("prior", serializePrior(prior));
         form.append("chunk_index", String(long.parts.length));
         form.append("chunk_ms", String(Math.round(long.finalMs)));
@@ -1222,6 +1393,7 @@ export function TranslatorShell({
         { method: "POST", headers: await authHeaders(), body: form },
         { retries: 1, timeoutMs: long ? 280000 : 210000 }
       );
+      httpStatus = res.status;
       const payload = (await res.json().catch(() => ({}))) as {
         original?: string;
         translation?: string;
@@ -1235,6 +1407,10 @@ export function TranslatorShell({
       if (!res.ok) {
         throw new Error(payload.details || payload.error || s.translateFailed);
       }
+      // Translated: the turn no longer needs to live on the phone. Any other
+      // turn still waiting there is offered next.
+      const doneId = lastTurnIdRef.current;
+      if (doneId) void deleteTurn(doneId).then(() => refreshPending(doneId));
       // In auto mode the server resolves the real direction; use it for voice,
       // the on-screen direction, and history. Only accept a language that is
       // actually one of the active pair's two sides.
@@ -1310,8 +1486,18 @@ export function TranslatorShell({
     } catch (e) {
       console.error("[translate] pipeline failed", e);
       setStatus("error");
+      // The audio is still here (and on the phone): never a dead end.
+      const held = lastBlobRef.current !== null;
+      const transient = isConnectionError(e) || httpStatus >= 500;
+      setRetryKind(held ? (transient ? "auto" : "manual") : null);
       setError(
-        isConnectionError(e) ? s.connectionLost : e instanceof Error ? e.message : s.translateFailed
+        held && transient
+          ? s.savedNotSent
+          : isConnectionError(e)
+            ? s.connectionLost
+            : e instanceof Error
+              ? e.message
+              : s.translateFailed
       );
     }
   }
@@ -1350,6 +1536,78 @@ export function TranslatorShell({
     } catch {
       setRedoState("failed");
     }
+  }
+
+  // Retry · Reintentar: the same audio, the same direction, again.
+  function retryLast(fromTap: boolean) {
+    const blob = lastBlobRef.current;
+    const dir = lastDirRef.current;
+    if (!blob || !dir || status === "recording" || status === "processing") return;
+    if (fromTap) blessAudio();
+    setError(null);
+    void translateBlob(blob, lastMimeRef.current || "audio/webm", dir.src, dir.tgt, { flip: dir.flip });
+  }
+  retryLastRef.current = retryLast;
+
+  // The newest turn still waiting on the phone, offered as Send / Delete.
+  async function refreshPending(exclude: string | null = null) {
+    const found = await loadPendingTurn(exclude);
+    // Never offer the turn being recorded right now.
+    if (found && found.meta.id === turnRef.current?.id) return;
+    setPending(found);
+  }
+
+  // Send · Enviar: a turn saved on the phone, through the normal pipeline —
+  // earlier chunks transcribed, the last one sent with them, one translation.
+  function sendPending() {
+    const p = pending;
+    if (!p || status === "recording" || status === "processing" || p.chunks.length === 0) return;
+    blessAudio();
+    setPending(null);
+    const mime = p.meta.mime || p.chunks[0].blob.type || "audio/webm";
+    const savedPair = [p.meta.pair[0], p.meta.pair[1]] as unknown as readonly [LangCode, LangCode];
+    const last = p.chunks[p.chunks.length - 1];
+    const earlier = p.chunks.slice(0, -1);
+    mimeRef.current = mime;
+    const info = { id: p.meta.id, pair: savedPair, failIndex: null };
+    lastLongTurnRef.current =
+      earlier.length > 0
+        ? {
+            id: p.meta.id,
+            parts: earlier.map((c, i) => ({
+              blob: c.blob,
+              ms: c.ms,
+              result: transcribePart(info, i, c.blob, c.ms, p.meta.src, p.meta.tgt)
+            })),
+            finalMs: last.ms,
+            failIndex: null
+          }
+        : null;
+    lastBlobRef.current = last.blob;
+    lastMimeRef.current = mime;
+    lastTurnMsRef.current = p.totalMs;
+    lastTurnIdRef.current = p.meta.id;
+    autoRetriesRef.current = 0;
+    preTurnContextRef.current = contextRef.current;
+    setError(null);
+    void translateBlob(last.blob, mime, p.meta.src, p.meta.tgt);
+  }
+
+  // Delete · Borrar: the person's choice. Then offer the next one, if any.
+  function discardPending() {
+    const p = pending;
+    if (!p) return;
+    setPending(null);
+    void deleteTurn(p.meta.id).then(() => refreshPending(p.meta.id));
+  }
+
+  function agoText(then: number): string {
+    const minutes = Math.floor((Date.now() - then) / 60000);
+    if (minutes < 1) return s.justNow;
+    if (minutes < 60) return fill(s.minutesAgo, { n: minutes });
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return fill(s.hoursAgo, { n: hours });
+    return fill(s.daysAgo, { n: Math.floor(hours / 24) });
   }
 
   function flipLast() {
@@ -2290,10 +2548,55 @@ export function TranslatorShell({
             ) : null}
           </div>
 
-          {error ? (
-            <p className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-              {error}
+          {signalLost && status === "recording" ? (
+            <p
+              role="status"
+              data-signal-lost=""
+              className="animate-pulse rounded-2xl border border-amber-300/50 bg-amber-400/15 px-4 py-3 text-sm font-semibold text-amber-100"
+            >
+              {s.signalLostSaved}
             </p>
+          ) : null}
+
+          {error ? (
+            <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              <p role="alert">{error}</p>
+              {retryKind && status === "error" ? (
+                <button
+                  type="button"
+                  data-retry-button=""
+                  onClick={() => retryLast(true)}
+                  className="mt-3 min-h-[44px] rounded-full bg-amber-400 px-5 text-sm font-semibold text-black"
+                >
+                  {s.retry}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {pending && status !== "recording" && status !== "processing" ? (
+            <div
+              data-pending-turn=""
+              className="rounded-2xl border border-amber-300/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100"
+            >
+              <p>{fill(s.pendingTurn, { length: formatClock(pending.totalMs), when: agoText(pending.meta.createdAt) })}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={sendPending}
+                  className="min-h-[44px] rounded-full bg-amber-400 px-5 text-sm font-semibold text-black"
+                >
+                  {s.sendSaved}
+                </button>
+                <button
+                  type="button"
+                  onClick={discardPending}
+                  className="min-h-[44px] rounded-full border border-white/20 px-5 text-sm text-white"
+                >
+                  {s.discardSaved}
+                </button>
+              </div>
+            </div>
           ) : null}
         </section>
 
