@@ -51,6 +51,19 @@ const EN = {
   ttsFailed: "Voice playback failed.",
   translateFailed: "Translation failed.",
   connectionLost: "Connection problem — check your signal and try again.",
+  // Never lose a turn (2026-12-09, lib/translate/turnStore.ts): the turn is
+  // kept on the phone until it is translated, and these say so.
+  signalLostSaved: "No signal — your audio is saved on this phone. Keep talking.",
+  savedNotSent: "Couldn't send — your recording is saved on this phone. Tap Retry, or it sends itself when the signal is back.",
+  retry: "Retry",
+  retrying: "Retrying…",
+  pendingTurn: "You have a recording that wasn't sent ({length}, {when}).",
+  sendSaved: "Send",
+  discardSaved: "Delete",
+  justNow: "just now",
+  minutesAgo: "{n} min ago",
+  hoursAgo: "{n} h ago",
+  daysAgo: "{n} d ago",
   noAudio: "No audio was captured. Check the mic and try again.",
   tooShort: "Too short — tap, say a full thought, then tap again.",
 
@@ -644,6 +657,18 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     ttsFailed: "No se pudo reproducir la voz.",
     translateFailed: "No se pudo traducir.",
     connectionLost: "Problema de conexión — revisa tu señal e inténtalo de nuevo.",
+    // pendiente de revisión por Liz (2026-12-09)
+    signalLostSaved: "Sin señal — tu audio está guardado en el teléfono. Sigue hablando.",
+    savedNotSent: "No se pudo enviar — tu grabación está guardada en el teléfono. Toca Reintentar, o se enviará sola cuando vuelva la señal.",
+    retry: "Reintentar",
+    retrying: "Reintentando…",
+    pendingTurn: "Tienes una grabación sin enviar ({length}, {when}).",
+    sendSaved: "Enviar",
+    discardSaved: "Borrar",
+    justNow: "ahora mismo",
+    minutesAgo: "hace {n} min",
+    hoursAgo: "hace {n} h",
+    daysAgo: "hace {n} d",
     noAudio: "No se captó audio. Revisa el micrófono e inténtalo de nuevo.",
     tooShort: "Muy corto — toca, di una idea completa y toca otra vez.",
 
