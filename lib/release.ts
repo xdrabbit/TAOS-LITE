@@ -235,6 +235,23 @@ export function dictateVisibleTo(email: string | null | undefined): boolean {
 }
 
 /**
+ * Is POST /api/dictate open to every signed-in account (2026-12-11)? Tom's
+ * decision: TAOS Dictate goes to the App Store open to everyone, with a free
+ * daily allowance (lib/dictate/meter.ts). Server-only on purpose, and separate
+ * from dictateEnabled(): it opens the API the apps call, not the web screen.
+ * Set TAOS_DICTATE_OPEN=1 in Vercel when the apps launch. Off by default.
+ */
+export function dictateApiOpen(): boolean {
+  const flag = (process.env.TAOS_DICTATE_OPEN ?? "").trim().toLowerCase();
+  return flag === "1" || flag === "true";
+}
+
+/** Counted, never refused, by the daily allowance: founders and named testers. */
+export function dictateExempt(email: string | null | undefined): boolean {
+  return isFounder(email) || isDictateTester(email);
+}
+
+/**
  * Does a founder bypass /fast's STREAMING-SPEECH budget?
  *
  * Not while /fast is founders-gated. That combination is a meter that binds

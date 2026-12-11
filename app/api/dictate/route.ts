@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLanguageCode, languageLabel } from "@/lib/languages/catalog";
-import { dictateVisibleTo } from "@/lib/release";
+import { dictateApiOpen, dictateExempt, dictateVisibleTo } from "@/lib/release";
 import { guardSpend } from "@/lib/spendGuard";
+import { chargeDictate, limitMessage } from "@/lib/dictate/meter";
+import { audioSeconds } from "@/lib/dictate/audioSeconds";
 import { getTranscribeModel, transcribeAudio } from "@/lib/translate/transcribe";
 import { getDictateModel, getDictateTranscribeModel } from "@/lib/dictate/models";
 import { getTranslateModel } from "@/lib/translate/paraphrase";
@@ -79,11 +81,13 @@ const TRANSCRIBE_TIMEOUT_MS = 90000;
 // (getTranslateModel), and nothing else.
 //
 // ── What it does NOT do ────────────────────────────────────────────────────
-// It writes no row anywhere. taos_lite_translations is the free monthly
+// It stores no words anywhere. taos_lite_translations is the free monthly
 // allowance AND History AND /study's lesson source AND the daily email, so a
-// dictation saved there would show up in all four. Tom, 2026-11-27: no
-// metering and nothing stored while this is founders-only. That is also why
-// the gate below must not open to the public before metering is settled.
+// dictation saved there would show up in all four. Tom, 2026-11-27: nothing
+// stored. The one row it does touch is the daily allowance (2026-12-11,
+// lib/dictate/meter.ts): seconds of audio and a count of text requests per
+// person per day, checked before any paid call. That meter is what lets the
+// gate open to every account (TAOS_DICTATE_OPEN, lib/release.ts).
 //
 // Languages arrive as catalog CODES and the labels are looked up here. A
 // label typed by the caller would be text placed straight into the system
@@ -170,9 +174,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const guard = await guardSpend(req);
   if (!guard.ok) return guard.response;
   const email = guard.user?.email ?? null;
-  if (!dictateVisibleTo(email)) {
+  if (!dictateVisibleTo(email) && !dictateApiOpen()) {
     return NextResponse.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
   }
+  const userId = guard.user?.id ?? "";
+  const exempt = dictateExempt(email);
 
   const t: DictateTiming = {
     mode: "?",
@@ -201,6 +207,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     t.err = err;
     return done({ error: message }, status);
   };
+  // The free daily allowance (lib/dictate/meter.ts), asked before any paid
+  // call. null: go ahead. Otherwise the response to send instead.
+  const meter = async (use: { seconds?: number; texts?: number }): Promise<NextResponse | null> => {
+    const r = await chargeDictate(userId, use, exempt);
+    if (r.ok) return null;
+    if (r.reason === "unavailable") {
+      return fail("meter_down", "TAOS can't take dictations right now. Try again in a few minutes. · TAOS no puede dictar ahora mismo. Intenta de nuevo en unos minutos.", 503);
+    }
+    return fail(`limit_${r.reason}`, limitMessage(r.reason), 429);
+  };
 
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return fail("no_key", "Server misconfiguration: missing OPENAI_API_KEY.", 500);
@@ -212,6 +228,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (isJson) {
       const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body || typeof body !== "object") return fail("bad_json", "Request body must be JSON.", 400);
+      const refused = await meter({ texts: 1 });
+      if (refused) return refused;
 
       // Live notes, end of session: the transcript in, notes for the reader out.
       if (body.mode === "summarize") {
@@ -350,6 +368,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (audio.size > DICTATE_MAX_AUDIO_BYTES) {
         return fail("too_big", "That piece is too large for one request.", 413);
       }
+      const refused = await meter({ seconds: await audioSeconds(audio) });
+      if (refused) return refused;
       const words = parseWords(form.get("words"));
       t.words = words.length;
       const dialects = parseDialects(form.get("dialects"));
@@ -420,6 +440,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (audio.size > DICTATE_MAX_AUDIO_BYTES) {
         return fail("too_big", "That recording is too large for one request. Send a long dictation in chunks.", 413);
       }
+      const refused = await meter({ seconds: await audioSeconds(audio) });
+      if (refused) return refused;
     }
     const source = code(form.get("source"));
     if (!source) return fail("bad_lang", "A spoken language is required.", 400);
