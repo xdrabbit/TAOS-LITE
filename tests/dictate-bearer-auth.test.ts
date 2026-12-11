@@ -206,8 +206,10 @@ describe("Authorization: Bearer <Supabase access token> — the app's way in", (
       expect((await post(everyRequest({}).speak)).status).toBe(401);
       expect((await post(everyRequest(bearer(EXPIRED_TOKEN)).restyle)).status).toBe(401);
     }
-    // With the flag public, any signed-in person is let in.
-    expect((await post(everyRequest(bearer(STRANGER_TOKEN)).restyle)).status).toBe(200);
+    // With the flag public, any signed-in person gets past the gate, into the
+    // daily allowance (2026-12-11, lib/dictate/meter.ts). With no ledger here
+    // that is a 503, never a free pass — and never the 401 or the 404.
+    expect((await post(everyRequest(bearer(STRANGER_TOKEN)).restyle)).status).toBe(503);
   });
 
   it("verifies on the server without keeping a session there", () => {
