@@ -290,6 +290,20 @@ export function Landing({ onSignIn }: { onSignIn: () => void }): JSX.Element {
           >
             Love in Translation · Podcast
           </a>
+          {/* What the app stores and the policy link point to (2026-12-08). */}
+          <span className="mt-1 text-xs text-amber-100/45">
+            <a href="/privacy" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
+              Privacy · Privacidad
+            </a>
+            {" · "}
+            <a href="/terms" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
+              Terms · Términos
+            </a>
+            {" · "}
+            <a href="/support" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
+              Support · Ayuda
+            </a>
+          </span>
           <span className="text-xs text-amber-100/30">
             © {new Date().getFullYear()} TAOS ·{" "}
             {comingSoon

@@ -109,7 +109,10 @@ const SCREENS: Record<string, Loader> = {
   about: async () => (await import("@/app/about/page")).default,
   guide: async () => (await import("@/app/guide/page")).default,
   "delete-account": async () => (await import("@/app/delete-account/page")).default,
-  "love-in-translation": async () => (await import("@/app/love-in-translation/page")).default
+  "love-in-translation": async () => (await import("@/app/love-in-translation/page")).default,
+  privacy: async () => (await import("@/app/privacy/page")).default,
+  terms: async () => (await import("@/app/terms/page")).default,
+  support: async () => (await import("@/app/support/page")).default
 };
 
 /**
