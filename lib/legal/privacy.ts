@@ -26,7 +26,8 @@ export const PRIVACY_DOC: LegalDoc = {
             "What you say and type into TAOS: recordings, text, and photos you choose to translate.",
             "Your history: on the website, each translation you make while signed in (what was said, the translation and the languages) is saved so you can see it again. Conversations in Chat, including voice messages, are saved for you and the other person.",
             "Payments: if you buy something, our payment processor, Stripe, handles your card. We keep your subscription status and what you bought, never your card number.",
-            "Basic service records: when you use Read aloud, we log which voice and engine were used, how long the text was, and the kind of device and browser. We don't log the text itself."
+            "Basic service records: when you use Read aloud, we log which voice and engine were used, how long the text was, and the kind of device and browser. We don't log the text itself.",
+            "Daily use of TAOS Dictate: how many seconds you dictated and how many requests you made each day, so we can give everyone a free daily amount. Never what you said."
           ],
           "TAOS Dictate (the app) doesn't keep your dictations on our server. The audio and text pass through to be transcribed, cleaned up and translated, and the result comes back to your device."
         ]
@@ -76,7 +77,7 @@ export const PRIVACY_DOC: LegalDoc = {
         blocks: [
           [
             "Translation history and Chat: until you clear them or delete your account. When you delete your account, conversations you shared stay with the other person, shown as from a deleted account.",
-            "Dictations in the app: not kept on our server.",
+            "Dictations in the app: not kept on our server. The daily count of seconds and requests is kept until you delete your account.",
             "Read-aloud records: 90 days.",
             "Uploaded videos: deleted once they've been processed.",
             "Copied voices: deleted when you finish, or within 10 minutes.",
@@ -125,7 +126,8 @@ export const PRIVACY_DOC: LegalDoc = {
             "Lo que dices y escribes en TAOS: grabaciones, texto y las fotos que decidas traducir.",
             "Tu historial: en la web, cada traducción que haces con la sesión iniciada (lo que se dijo, la traducción y los idiomas) se guarda para que puedas volver a verla. Las conversaciones en Chat, incluidos los mensajes de voz, se guardan para ti y para la otra persona.",
             "Pagos: si compras algo, nuestro procesador de pagos, Stripe, maneja tu tarjeta. Guardamos el estado de tu suscripción y lo que compraste, nunca el número de tu tarjeta.",
-            "Registros básicos del servicio: cuando usas Leer en voz alta, registramos qué voz y qué motor se usaron, el largo del texto y el tipo de dispositivo y navegador. No registramos el texto."
+            "Registros básicos del servicio: cuando usas Leer en voz alta, registramos qué voz y qué motor se usaron, el largo del texto y el tipo de dispositivo y navegador. No registramos el texto.",
+            "Uso diario de TAOS Dictate: cuántos segundos dictaste y cuántas solicitudes hiciste cada día, para dar a todos una cantidad gratis diaria. Nunca lo que dijiste."
           ],
           "TAOS Dictate (la app) no guarda tus dictados en nuestro servidor. El audio y el texto pasan para ser transcritos, limpiados y traducidos, y el resultado vuelve a tu dispositivo."
         ]
@@ -175,7 +177,7 @@ export const PRIVACY_DOC: LegalDoc = {
         blocks: [
           [
             "Historial de traducciones y Chat: hasta que los borres o elimines tu cuenta. Cuando eliminas tu cuenta, las conversaciones que compartiste se quedan con la otra persona, como de una cuenta eliminada.",
-            "Dictados en la app: no se guardan en nuestro servidor.",
+            "Dictados en la app: no se guardan en nuestro servidor. El conteo diario de segundos y solicitudes se guarda hasta que elimines tu cuenta.",
             "Registros de Leer en voz alta: 90 días.",
             "Videos subidos: se eliminan una vez procesados.",
             "Voces copiadas: se eliminan cuando terminas, o en 10 minutos.",
