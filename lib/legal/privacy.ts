@@ -99,7 +99,7 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "Children",
         blocks: [
-          `TAOS isn't meant for children under [[13]], and we don't knowingly collect their data. If you think a child has given us data, write to ${PRIVACY_EMAIL} and we'll delete it.`
+          `TAOS isn't meant for children under 13, and we don't knowingly collect their data. If you think a child has given us data, write to ${PRIVACY_EMAIL} and we'll delete it.`
         ]
       },
       {
@@ -199,7 +199,7 @@ export const PRIVACY_DOC: LegalDoc = {
       {
         heading: "Menores",
         blocks: [
-          `TAOS no está pensado para menores de [[13]] años, y no recopilamos sus datos a sabiendas. Si crees que un menor nos dio datos, escribe a ${PRIVACY_EMAIL} y los eliminaremos.`
+          `TAOS no está pensado para menores de 13 años, y no recopilamos sus datos a sabiendas. Si crees que un menor nos dio datos, escribe a ${PRIVACY_EMAIL} y los eliminaremos.`
         ]
       },
       {

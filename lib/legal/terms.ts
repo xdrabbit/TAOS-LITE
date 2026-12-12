@@ -18,7 +18,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "Who can use TAOS",
         blocks: [
-          "You must be at least [[13]] years old to use TAOS. Features that make a copy of your own voice require you to be 18 or older.",
+          "You must be at least 13 years old to use TAOS. Features that make a copy of your own voice require you to be 18 or older.",
           "You're responsible for your account and for what's done with it. Keep access to your email safe, because that's how you sign in."
         ]
       },
@@ -91,7 +91,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "Quién puede usar TAOS",
         blocks: [
-          "Debes tener al menos [[13]] años para usar TAOS. Las funciones que crean una copia de tu propia voz requieren tener 18 años o más.",
+          "Debes tener al menos 13 años para usar TAOS. Las funciones que crean una copia de tu propia voz requieren tener 18 años o más.",
           "Eres responsable de tu cuenta y de lo que se haga con ella. Cuida el acceso a tu correo, porque así es como inicias sesión."
         ]
       },
