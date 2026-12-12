@@ -61,7 +61,14 @@ export default function AboutPage(): JSX.Element {
           ))}
         </article>
 
-        <p className="mt-8 text-center text-xs tracking-wider text-amber-100/30">{BUILD_LABEL}</p>
+        <p className="mt-8 text-center text-sm text-amber-100/60">
+          <a href="/privacy" className="underline-offset-2 hover:underline">Privacy · Privacidad</a>
+          {" · "}
+          <a href="/terms" className="underline-offset-2 hover:underline">Terms · Términos</a>
+          {" · "}
+          <a href="/support" className="underline-offset-2 hover:underline">Support · Ayuda</a>
+        </p>
+        <p className="mt-4 text-center text-xs tracking-wider text-amber-100/30">{BUILD_LABEL}</p>
       </div>
     </main>
   );

@@ -44,7 +44,12 @@ const REACHABLE: Record<string, Array<keyof typeof SURFACES>> = {
   // The web way to delete an account (2026-12-06), from the account menu.
   "delete-account": ["app"],
   "love-in-translation": ["landing"],
-  try: ["landing"]
+  try: ["landing"],
+  // The privacy policy, terms and support (2026-12-08), from the storefront
+  // footer. The apps link /privacy directly; About links all three.
+  privacy: ["landing"],
+  terms: ["landing"],
+  support: ["landing"]
 };
 
 /**
