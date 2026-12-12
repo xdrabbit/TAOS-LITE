@@ -106,7 +106,7 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "Changes and contact",
         blocks: [
           "If we change this policy in a way that matters, we'll say so in TAOS or by email before it takes effect.",
-          `Questions or requests: ${PRIVACY_EMAIL}. ${OPERATOR}, [[MAILING ADDRESS]].`
+          `Questions or requests: ${PRIVACY_EMAIL}. ${OPERATOR}, 7533 S Center View Ct #4317, West Jordan, UT 84084, USA.`
         ]
       }
     ]
@@ -206,7 +206,7 @@ export const PRIVACY_DOC: LegalDoc = {
         heading: "Cambios y contacto",
         blocks: [
           "Si cambiamos esta política de una forma importante, lo diremos en TAOS o por correo antes de que entre en vigor.",
-          `Preguntas o solicitudes: ${PRIVACY_EMAIL}. ${OPERATOR}, [[MAILING ADDRESS]].`
+          `Preguntas o solicitudes: ${PRIVACY_EMAIL}. ${OPERATOR}, 7533 S Center View Ct #4317, West Jordan, UT 84084, USA.`
         ]
       }
     ]

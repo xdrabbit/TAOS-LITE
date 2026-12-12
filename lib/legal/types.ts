@@ -25,5 +25,5 @@ export interface LegalDoc {
   es: LegalVersion;
 }
 
-export const OPERATOR = "Taos Technologies LLC";
+export const OPERATOR = "TAOS Technologies, LLC";
 export const PRIVACY_EMAIL = "privacy@taoslite.com";

@@ -76,7 +76,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "Changes and law",
         blocks: [
-          "We may update these terms. If a change matters, we'll say so in TAOS or by email before it takes effect. These terms are governed by the laws of the State of [[STATE]], USA.",
+          "We may update these terms. If a change matters, we'll say so in TAOS or by email before it takes effect. These terms are governed by the laws of the State of Utah, USA.",
           `Questions: ${SUPPORT_EMAIL}.`
         ]
       }
@@ -149,7 +149,7 @@ export const TERMS_DOC: LegalDoc = {
       {
         heading: "Cambios y ley aplicable",
         blocks: [
-          "Podemos actualizar estas condiciones. Si un cambio es importante, lo diremos en TAOS o por correo antes de que entre en vigor. Estas condiciones se rigen por las leyes del Estado de [[STATE]], EE. UU.",
+          "Podemos actualizar estas condiciones. Si un cambio es importante, lo diremos en TAOS o por correo antes de que entre en vigor. Estas condiciones se rigen por las leyes del Estado de Utah, EE. UU.",
           `Preguntas: ${SUPPORT_EMAIL}.`
         ]
       }
