@@ -20,7 +20,11 @@ const DOCS: Record<string, [LegalDoc, () => JSX.Element]> = {
   support: [SUPPORT_DOC, SupportPage]
 };
 
-const text = (doc: LegalDoc): string => JSON.stringify(doc);
+// Every string on the page, joined: JSON.stringify would also show the nested lists' own
+// "[[" and "]]", which look like a placeholder and aren't.
+const strings = (v: unknown): string[] =>
+  typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+const text = (doc: LegalDoc): string => strings(doc).join("\n");
 
 describe("the legal pages", () => {
   for (const [name, [doc, Page]] of Object.entries(DOCS)) {
