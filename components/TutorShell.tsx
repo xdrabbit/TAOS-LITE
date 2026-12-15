@@ -36,6 +36,8 @@ import { rememberEmailSource } from "@/lib/email/client";
 import { Paywall } from "./Paywall";
 import { authHeaders } from "@/lib/authClient";
 import { ExitHome } from "./ExitHome";
+import { gravityEnabled } from "@/lib/release";
+import { LearningPreview } from "./gravity/LearningPreview";
 
 // Every drill is said in English — the learner's job is to produce it. Named
 // so the tier check in hear() reads a language instead of assuming one.
@@ -165,7 +167,7 @@ export function TutorShell(): JSX.Element {
   if (!session) return <SignIn redirectPath="/tutor" />;
   // Everyone signed in gets in at their tier; the conversation tab shows upgrade
   // prompts inline when this month's tutor minutes run out.
-  return (
+  const modes = (
     <TutorModes
       key={session.user.id}
       userId={session.user.id}
@@ -175,6 +177,7 @@ export function TutorShell(): JSX.Element {
       onBalance={refreshBalance}
     />
   );
+  return gravityEnabled() ? <LearningPreview key={session.user.id} userId={session.user.id}>{modes}</LearningPreview> : modes;
 }
 
 function TutorModes({

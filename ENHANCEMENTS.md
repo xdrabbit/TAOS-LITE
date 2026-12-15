@@ -641,6 +641,8 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Ideas
 
+- **Project Gravity — Tutor Sessions + Arcade.** Make learning a destination: Today / Sessions / Arcade, curated bilingual patterns and an interactive Sentence Builder, then unaided recall and transfer. First founder preview in issue #172; future consented personal songs, licensed audio, spaced recall and paired challenges require separate review. No playback XP or streak pressure. (added 2026-12-15)
+
 - **Interpreter mode in the founders' own cloned voices** — the realtime models
   speak in stock voices. Getting Tom's and Liz's clones means the model writes
   TEXT and ElevenLabs streams the speech (`output_modalities: ["text"]` +
