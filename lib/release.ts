@@ -234,6 +234,28 @@ export function dictateVisibleTo(email: string | null | undefined): boolean {
   return dictateEnabled() || isFounder(email) || isDictateTester(email);
 }
 
+// /games: FOUNDERS ONLY (2026-12-18), on the same two-function shape as
+// /dictate. Word Shot and See It, Say It — Tom's two artifact word games,
+// built into the app so he and Liz can play them here before anyone else.
+// Nothing about them spends money (they run on the phone), so the hold is
+// only "not shown to customers yet". Shipping them to everyone is:
+//
+//     NEXT_PUBLIC_ENABLE_GAMES=1
+//
+// in Vercel and a redeploy. The launcher tile and the page both read this
+// flag plus the founder check, so they open together. NEXT_PUBLIC_ and a literal process.env
+// expression for the reason fastEnabled() gives. tests/release.test.ts pins
+// the default.
+export function gamesEnabled(): boolean {
+  const flag = (process.env.NEXT_PUBLIC_ENABLE_GAMES ?? "").trim().toLowerCase();
+  return flag === "1" || flag === "true";
+}
+
+/** May this person reach /games? Everyone once the flag ships; founders now. */
+export function gamesVisibleTo(email: string | null | undefined): boolean {
+  return gamesEnabled() || isFounder(email);
+}
+
 /**
  * Is POST /api/dictate open to every signed-in account (2026-12-11)? Tom's
  * decision: TAOS Dictate goes to the App Store open to everyone, with a free

@@ -84,7 +84,7 @@ import {
   type ContextStore
 } from "@/lib/translate/context";
 import { canSpeak, languageNative } from "@/lib/languages/catalog";
-import { callEnabled, dictateEnabled, fastEnabled, studyEnabled, tutorEnabled } from "@/lib/release";
+import { callEnabled, dictateEnabled, fastEnabled, gamesEnabled, studyEnabled, tutorEnabled } from "@/lib/release";
 import { useFounder } from "@/lib/founderClient";
 import { keepWake } from "@/lib/wakeLock";
 import { BUILD_LABEL } from "@/lib/version";
@@ -315,6 +315,8 @@ const NAV_ICON_PATHS = {
   fast: ["M13 2L4 14h7l-1 8 9-12h-7l1-8z"],
   // Dictate: a pencil writing a line — the mic is already "speak".
   dictate: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"],
+  // /games: a target — Word Shot's, and the shape of "aim for it".
+  games: ["M12 21a9 9 0 100-18 9 9 0 000 18z", "M12 16a4 4 0 100-8 4 4 0 000 8z", "M12 2v3M12 19v3M2 12h3M19 12h3"],
   photo: ["M3 8.5A2 2 0 015 6.5h2.2L8.5 4.5h7l1.3 2H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9z", "M15.5 13a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0z"],
   video: ["M3 7a2 2 0 012-2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z", "M15 10.5l6-3.5v10l-6-3.5"],
   tutor: ["M12 3L2 8l10 5 10-5-10-5z", "M6 10.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"],
@@ -485,6 +487,9 @@ export function TranslatorShell({
   const fastVisible = fastEnabled() || founder;
   // /dictate, on the same two-function shape (lib/release.ts).
   const dictateVisible = dictateEnabled() || founder;
+  // /games, on the same shape (lib/release.ts): founders until
+  // NEXT_PUBLIC_ENABLE_GAMES ships it.
+  const gamesVisible = gamesEnabled() || founder;
 
   // Which tile in the launcher is the screen you are already on. The header
   // only renders on "/" today, so this is "/" every time — it is read from the
@@ -1972,6 +1977,22 @@ export function TranslatorShell({
                         >
                           <NavIcon name="dictate" />
                           {nav.navDictate}
+                        </a>
+                      ) : null}
+                      {gamesVisible ? (
+                        <a
+                          href="/games"
+                          role="menuitem"
+                          aria-label={nav.navGames}
+                          aria-current={pathname === "/games" ? "page" : undefined}
+                          className={`flex min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-center text-[11px] leading-tight transition hover:bg-amber-400/10 ${
+                            pathname === "/games"
+                              ? "border-amber-300/50 bg-amber-400/15 text-amber-100"
+                              : "border-white/10 bg-white/[0.03] text-amber-100/85"
+                          }`}
+                        >
+                          <NavIcon name="games" />
+                          {nav.navGames}
                         </a>
                       ) : null}
                       <a

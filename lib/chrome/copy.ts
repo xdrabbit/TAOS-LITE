@@ -138,6 +138,7 @@ const EN = {
   navCall: "Call",
   navFast: "Quick translate",
   navDictate: "Dictate",
+  navGames: "Games",
   navPhoto: "Photo translator",
   navVideo: "Video captions",
   navTutor: "Language tutor",
@@ -615,6 +616,66 @@ const EN = {
   dictateLimit: "Up to ten minutes per dictation.",
   dictateWrapUp: "Wrapping up — it stops and writes it up in a few seconds…",
   dictatePaste: "Paste",
+
+  // ── Games (/games) — founders only, 2026-12-18 ─────────────────────────
+  // Word Shot and See It, Say It, ported from Tom's artifact pages.
+  gamesTitle: "Games",
+  gamesIntro: "Quick word games. Founders only for now.",
+  gamesBack: "← Games",
+  gamesPlay: "Play",
+  gamesWordShotBlurb: "Tap the right translation. Beat your best time.",
+  gamesSeeSayBlurb: "Say the translation out loud. Sixty seconds.",
+  gamesDirection: "Direction",
+  gamesMixed: "Mixed",
+  gamesSpanishToEnglish: "Spanish → English",
+  gamesEnglishToSpanish: "English → Spanish",
+  gamesSoundOn: "Sound on",
+  gamesSoundOff: "Sound off",
+  gamesHowToPlay: "How to play",
+  gamesQuit: "Quit",
+  gamesMenu: "Menu",
+  gamesPlayAgain: "Play again",
+  gamesBest: "Best {value}",
+  gamesNewBest: "New best",
+  gamesStreak: "Streak {value}",
+  gamesFastest: "Fastest",
+  gamesWordsToPractice: "Words to practice",
+  wordShotPitch: "Speed challenge. How fast can you shoot {goal} right translations?",
+  wordShotStep1: "A word or phrase appears. Four targets float below it.",
+  wordShotStep2: "Tap the right translation. Finger gun and \"bang\" encouraged.",
+  wordShotStep3: "The clock runs until you clear {goal} words. Every miss adds 2 seconds.",
+  wordShotWords: "Words",
+  wordShotStart: "Start · {goal} words",
+  wordShotAhead: "Ahead of best",
+  wordShotBehind: "Behind best",
+  wordShotFirstRun: "First run · set a time",
+  wordShotTapTarget: "Tap a target to shoot",
+  wordShotDone: "Done · {goal} words",
+  wordShotPerWord: "Per word",
+  wordShotPerMinute: "Words / min",
+  wordShotMisses: "Misses: {count} (+{seconds}s)",
+  wordShotNoMisses: "No misses",
+  wordShotCleanRun: "No misses. Clean run.",
+  seeSayPitch: "A word shows up. Say the translation out loud, fast. Right and quick scores big.",
+  seeSayStep1: "A Spanish or English word or phrase appears.",
+  seeSayStep2: "Say its translation out loud. It counts the moment it hears it right.",
+  seeSayStep3: "Faster answers earn more. Every 3 in a row raises your multiplier.",
+  seeSayHowMic: "Speaking on iPhone: when the round starts, the keyboard opens. Tap the microphone key on your keyboard (Apple's or TAOS Dictate) and say the answer. It counts as soon as the words land. You can also type.",
+  seeSayStart: "Start · 60s",
+  seeSayScore: "Score",
+  seeSaySayEnglish: "Say it in English",
+  seeSaySaySpanish: "Say it in Spanish",
+  seeSayAnswerLabel: "Your answer",
+  seeSayTip: "Tap the mic key on your keyboard and say it.",
+  seeSayHeard: "Heard “{text}”. Try again.",
+  seeSaySkip: "Skip, show me",
+  seeSayHear: "Hear it",
+  seeSayHearWord: "Hear {word}",
+  seeSayAnswerIs: "It's {answer}",
+  seeSayRoundOver: "Round over",
+  seeSaySaidRight: "Said right",
+  seeSayAverage: "Avg time",
+  seeSayCleanRound: "No skips. Clean round.",
   dictatePasteBlocked: "This browser will not hand over the clipboard. Press and hold in the box, then Paste.",
   dictatePastePlaceholder: "Paste the message here",
   dictateDecode: "Read it for me",
@@ -728,6 +789,67 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     navCall: "Llamada",
     navFast: "Rápida",
     navDictate: "Dictar", // pendiente de revisión por Liz
+    navGames: "Juegos", // pendiente de revisión por Liz
+
+    // ── Juegos (/games) — escritos por un agente el 2026-12-18.
+    // Cada línea: pendiente de revisión por Liz.
+    gamesTitle: "Juegos", // pendiente de revisión por Liz
+    gamesIntro: "Juegos rápidos de palabras. Por ahora solo para fundadores.", // pendiente de revisión por Liz
+    gamesBack: "← Juegos", // pendiente de revisión por Liz
+    gamesPlay: "Jugar", // pendiente de revisión por Liz
+    gamesWordShotBlurb: "Toca la traducción correcta. Supera tu mejor tiempo.", // pendiente de revisión por Liz
+    gamesSeeSayBlurb: "Di la traducción en voz alta. Sesenta segundos.", // pendiente de revisión por Liz
+    gamesDirection: "Dirección", // pendiente de revisión por Liz
+    gamesMixed: "Mezclado", // pendiente de revisión por Liz
+    gamesSpanishToEnglish: "Español → inglés", // pendiente de revisión por Liz
+    gamesEnglishToSpanish: "Inglés → español", // pendiente de revisión por Liz
+    gamesSoundOn: "Sonido activado", // pendiente de revisión por Liz
+    gamesSoundOff: "Sonido apagado", // pendiente de revisión por Liz
+    gamesHowToPlay: "Cómo se juega", // pendiente de revisión por Liz
+    gamesQuit: "Salir", // pendiente de revisión por Liz
+    gamesMenu: "Menú", // pendiente de revisión por Liz
+    gamesPlayAgain: "Jugar otra vez", // pendiente de revisión por Liz
+    gamesBest: "Récord {value}", // pendiente de revisión por Liz
+    gamesNewBest: "Nuevo récord", // pendiente de revisión por Liz
+    gamesStreak: "Racha {value}", // pendiente de revisión por Liz
+    gamesFastest: "La más rápida", // pendiente de revisión por Liz
+    gamesWordsToPractice: "Palabras para practicar", // pendiente de revisión por Liz
+    wordShotPitch: "Reto de velocidad. ¿Qué tan rápido aciertas {goal} traducciones?", // pendiente de revisión por Liz
+    wordShotStep1: "Aparece una palabra o frase. Abajo flotan cuatro blancos.", // pendiente de revisión por Liz
+    wordShotStep2: "Toca la traducción correcta. Se vale hacer la pistola con el dedo y decir \"¡pum!\".", // pendiente de revisión por Liz
+    wordShotStep3: "El reloj corre hasta que aciertes {goal} palabras. Cada error suma 2 segundos.", // pendiente de revisión por Liz
+    wordShotWords: "Palabras", // pendiente de revisión por Liz
+    wordShotStart: "Empezar · {goal} palabras", // pendiente de revisión por Liz
+    wordShotAhead: "Vas mejor que tu récord", // pendiente de revisión por Liz
+    wordShotBehind: "Vas detrás de tu récord", // pendiente de revisión por Liz
+    wordShotFirstRun: "Primera vez · marca un tiempo", // pendiente de revisión por Liz
+    wordShotTapTarget: "Toca un blanco para disparar", // pendiente de revisión por Liz
+    wordShotDone: "Listo · {goal} palabras", // pendiente de revisión por Liz
+    wordShotPerWord: "Por palabra", // pendiente de revisión por Liz
+    wordShotPerMinute: "Palabras / min", // pendiente de revisión por Liz
+    wordShotMisses: "Errores: {count} (+{seconds} s)", // pendiente de revisión por Liz
+    wordShotNoMisses: "Sin errores", // pendiente de revisión por Liz
+    wordShotCleanRun: "Sin errores. Ronda perfecta.", // pendiente de revisión por Liz
+    seeSayPitch: "Aparece una palabra. Di la traducción en voz alta, rápido. Si aciertas rápido, sumas más.", // pendiente de revisión por Liz
+    seeSayStep1: "Aparece una palabra o frase en español o en inglés.", // pendiente de revisión por Liz
+    seeSayStep2: "Di su traducción en voz alta. Cuenta en cuanto la oye bien.", // pendiente de revisión por Liz
+    seeSayStep3: "Las respuestas rápidas valen más. Cada 3 seguidas suben tu multiplicador.", // pendiente de revisión por Liz
+    seeSayHowMic: "Para hablar en iPhone: al empezar la ronda se abre el teclado. Toca la tecla del micrófono de tu teclado (el de Apple o TAOS Dictate) y di la respuesta. Cuenta en cuanto aparecen las palabras. También puedes escribir.", // pendiente de revisión por Liz
+    seeSayStart: "Empezar · 60 s", // pendiente de revisión por Liz
+    seeSayScore: "Puntos", // pendiente de revisión por Liz
+    seeSaySayEnglish: "Dilo en inglés", // pendiente de revisión por Liz
+    seeSaySaySpanish: "Dilo en español", // pendiente de revisión por Liz
+    seeSayAnswerLabel: "Tu respuesta", // pendiente de revisión por Liz
+    seeSayTip: "Toca el micrófono de tu teclado y dilo.", // pendiente de revisión por Liz
+    seeSayHeard: "Oí “{text}”. Intenta otra vez.", // pendiente de revisión por Liz
+    seeSaySkip: "Pasar y ver la respuesta", // pendiente de revisión por Liz
+    seeSayHear: "Escúchala", // pendiente de revisión por Liz
+    seeSayHearWord: "Escuchar {word}", // pendiente de revisión por Liz
+    seeSayAnswerIs: "Es {answer}", // pendiente de revisión por Liz
+    seeSayRoundOver: "Fin de la ronda", // pendiente de revisión por Liz
+    seeSaySaidRight: "Correctas", // pendiente de revisión por Liz
+    seeSayAverage: "Promedio", // pendiente de revisión por Liz
+    seeSayCleanRound: "Sin saltos. Ronda perfecta.", // pendiente de revisión por Liz
 
     // ── Dictar (/dictate) — PLACEHOLDERS escritos por un agente el
     // 2026-11-27. Cada línea: pendiente de revisión por Liz.
