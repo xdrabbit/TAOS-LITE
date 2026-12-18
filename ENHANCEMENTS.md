@@ -16,6 +16,20 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Up next (roughly prioritized)
 
+- **Games (`/games`) — Word Shot and See It, Say It, founders only.**
+  Tom's two artifact word games, built into the app behind
+  `NEXT_PUBLIC_ENABLE_GAMES` (off) plus the founder check, from the launcher
+  grid. Word Shot is the speed challenge Tom asked for on 2026-12-18 ("How
+  fast can you get the words?"): clear 10, 20 or 30 words against a clock
+  that counts up, +2 s a miss, best time per direction and goal kept on the
+  phone. See It, Say It is a 60-second spoken round through the keyboard's
+  mic on iPhone (typing works too); "Hear it" uses the phone's own voice, so
+  nothing is sent or paid for. Open: Tom and Liz play both on a phone (the
+  keyboard opening on Start, the mic key landing words, the targets' size);
+  every Spanish string is pendiente de revisión por Liz. Next step after
+  that: load each day's words from the pair's own conversations (opt-in)
+  instead of the 46-word starter deck in `lib/games/words.ts`.
+  (added 2026-12-18)
 - **Dictate (`/dictate`) — what PR #145 left open.** Built founders-only;
   not yet used on a phone. Open: Tom/Liz walk it on an iPhone (the mic, Copy
   inside the tap, the share sheet, the Paste button's clipboard prompt); every
@@ -640,6 +654,12 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
   the product. (added 2026-08-25)
 
 ## Ideas
+
+- **Word games from your own conversations** — Word Shot and See It, Say It
+  dealing each day's words and phrases from the pair's real TAOS
+  conversations (opt-in), or from Liz's daily phrases, instead of the
+  built-in deck. Then read-aloud in Liz's voice, and a two-player duel mode.
+  Tom, 2026-12-14/18. (added 2026-12-18)
 
 - **Interpreter mode in the founders' own cloned voices** — the realtime models
   speak in stock voices. Getting Tom's and Liz's clones means the model writes

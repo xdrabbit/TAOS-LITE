@@ -94,6 +94,8 @@ const SCREENS: Record<string, Loader> = {
   fast: async () => (await import("@/components/FastShell")).FastShell,
   // /dictate's page is a founder gate around this; the shell is the screen.
   dictate: async () => (await import("@/components/DictateShell")).DictateShell,
+  // /games' page is a founder gate around this; the shell is the screen.
+  games: async () => (await import("@/components/GamesShell")).GamesShell,
   call: async () => (await import("@/components/CallShell")).CallShell,
   study: async () => (await import("@/components/StudyShell")).StudyShell,
   tutor: async () => (await import("@/components/TutorShell")).TutorShell,

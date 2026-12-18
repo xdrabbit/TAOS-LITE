@@ -66,6 +66,9 @@ const GATED: Record<string, string> = {
   // /dictate is founders-only on the same shape (NEXT_PUBLIC_ENABLE_DICTATE
   // plus a founder bypass), added 2026-11-27.
   dictate: "dictateVisible",
+  // /games (Word Shot, See It, Say It) is founders-only on the same shape
+  // (NEXT_PUBLIC_ENABLE_GAMES plus a founder bypass), added 2026-12-18.
+  games: "gamesVisible",
   // /call went from "dark to everyone" back to founders-only on 8/27, so the
   // guard it hides behind is a founder check now, not the public flag. The
   // flag is still off and still real — callVisibleTo() is `flag || founder`,
