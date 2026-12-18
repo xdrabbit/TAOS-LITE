@@ -37,7 +37,9 @@ const LIZ = "lizmariett@gmail.com";
 const ORIGINAL = process.env.NEXT_PUBLIC_ENABLE_GAMES;
 
 function read(path: string): string {
-  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  // Relative to the repo root (vitest's cwd): under jsdom import.meta.url is
+  // not a file URL, so the usual new URL(..., import.meta.url) misses.
+  return readFileSync(path, "utf8");
 }
 
 afterEach(() => {
