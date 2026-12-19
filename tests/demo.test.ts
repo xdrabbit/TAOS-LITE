@@ -131,25 +131,41 @@ function ttsRequest(who: string | null, body: Record<string, unknown>): NextRequ
 // ── 1. The gate ────────────────────────────────────────────────────────────
 
 describe("the /demo gate", () => {
-  const base = { enabled: true, ready: true, signedIn: true, email: "xdrabbit@gmail.com" };
+  const base = { enabled: true, ready: true, signedIn: true, founder: true as boolean | null };
 
   it("says 'not enabled' when the flag is off — to everybody, signed in or not", () => {
     expect(demoGateState({ ...base, enabled: false })).toBe("disabled");
-    expect(demoGateState({ ...base, enabled: false, signedIn: false, email: null })).toBe("disabled");
+    expect(demoGateState({ ...base, enabled: false, signedIn: false, founder: null })).toBe("disabled");
   });
 
   it("offers sign-in, not a dead end, when the flag is on and nobody is signed in", () => {
-    expect(demoGateState({ ...base, signedIn: false, email: null })).toBe("sign-in");
+    expect(demoGateState({ ...base, signedIn: false, founder: null })).toBe("sign-in");
   });
 
   it("waits for the session before deciding", () => {
-    expect(demoGateState({ ...base, ready: false, signedIn: false, email: null })).toBe("loading");
+    expect(demoGateState({ ...base, ready: false, signedIn: false, founder: null })).toBe("loading");
+  });
+
+  it("waits for the server's founder answer instead of turning a founder away", () => {
+    expect(demoGateState({ ...base, founder: null })).toBe("loading");
   });
 
   it("opens for founders and turns away everyone else", () => {
     expect(demoGateState(base)).toBe("open");
-    expect(demoGateState({ ...base, email: "lizmariett@gmail.com" })).toBe("open");
-    expect(demoGateState({ ...base, email: "someone@example.com" })).toBe("denied");
+    expect(demoGateState({ ...base, founder: false })).toBe("denied");
+  });
+});
+
+// The 2026-12-19 bug: the gate read isFounder() in the browser, where the
+// server-only founder list is empty, so every founder was bounced home.
+describe("the /demo gate's founder answer comes from the server", () => {
+  it("never reads the founder list itself", async () => {
+    const { readFileSync } = await import("node:fs");
+    const gate = readFileSync("lib/demo/gate.ts", "utf8");
+    const shell = readFileSync("components/demo/DemoGate.tsx", "utf8");
+    expect(gate).not.toMatch(/from "@\/lib\/release"/);
+    expect(shell).not.toMatch(/from "@\/lib\/release"/);
+    expect(shell).toMatch(/askFounder\(\)/);
   });
 });
 
