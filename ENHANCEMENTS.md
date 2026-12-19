@@ -1276,6 +1276,14 @@ blank.
 
 ## Shipped
 
+- "Nothing was heard" no longer loops — the home screen's red box offered
+  Retry, which re-sent the same audio and came back empty again, and the
+  recording stayed on the phone, so it returned as "a recording that wasn't
+  sent" and Send replayed the silence. Now the server tags that 422
+  `code: "nothing_heard"`; the home screen shows the message with no Retry
+  and deletes the recording. Every other failure keeps the never-lose-a-turn
+  behavior. Origin: Tom, 2026-12-19, "every time I say send, nothing
+  happens." (2026-12-19, draft PR)
 - Never lose a home turn — every second of a home-screen turn is saved on the
   phone (IndexedDB) as it is heard and kept until its translation comes back
   or the person taps Delete. A failed 4:30 chunk, or two missed heartbeats to

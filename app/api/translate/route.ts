@@ -687,7 +687,10 @@ async function handle(req: NextRequest, t: TranslateTiming): Promise<NextRespons
     t.srcChars = original.length;
     if (!original) {
       t.err = "nothing_heard";
-      return NextResponse.json({ error: NOTHING_HEARD }, { status: 422 });
+      // `code` lets the home screen tell this apart from other failures: the
+      // same audio can only come back empty again, so it offers no Retry and
+      // does not keep the recording on the phone.
+      return NextResponse.json({ error: NOTHING_HEARD, code: "nothing_heard" }, { status: 422 });
     }
 
     // ── Translate: once, the whole text (each side of a hole, if one) ──────
