@@ -16,6 +16,30 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Up next (roughly prioritized)
 
+- **Runaway filler loops in long home turns — fix open, not merged.** Tom,
+  2026-12-20 06:56 MT: long home turns (auto mode, `gpt-4o-mini-transcribe`)
+  where speech was followed by minutes of quiet or room noise came back ending
+  "Ah. Ah. Ah. …" / "Oh. Oh. Oh. …" dozens of times, and the translator
+  translated every one. It is the gap PR #146 named ("real speech followed by
+  a long silence with an invented tail"). The fix is before translation, in
+  the one transcriber, so every surface has it: (1) **loop collapse**
+  (`lib/translate/loopCollapse.ts`) — the same 1–4 words repeated 6 or more
+  times in a row is cut to two, or to nothing when it is only an interjection
+  sound (ah/oh/uh/mm/ajá…); five or fewer is never touched ("no, no, no",
+  "sí, sí"), and a unit with a digit is never collapsed; `TAOS_STT_LOOP_COLLAPSE=0`
+  turns it off. (2) **per-chunk guard** — every chunk of a chunked turn that
+  has words but under 0.4 words/s gets the silence guard's second opinion and
+  contributes "" when the second model hears nothing; chunks with speech are
+  untouched. (3) whisper's trailing no-speech segments are cut. Logs, numbers
+  only: `[taos-stt] loop_collapsed n=… runs=…`, `[taos-stt] chunk_dropped
+  idx=…`, `[taos-stt] tail_trimmed segments=…`. Open: Tom's phone test; the
+  loop itself was NOT reproduced on synthetic audio (0 of ~90 runs — clean
+  generated noise is not a real room), so the first `loop_collapsed` line in
+  production is the confirmation. Not done: trimming trailing silence on the
+  phone (a MediaRecorder clip cannot be cut without re-encoding it), and a
+  tail of DIFFERENT invented words after real speech inside one clip (the
+  gpt-4o transcribers return no timestamps). Rig:
+  `tests/live-fire/filler-loops.measure.ts`. (added 2026-12-20)
 - **Dictate (`/dictate`) — what PR #145 left open.** Built founders-only;
   not yet used on a phone. Open: Tom/Liz walk it on an iPhone (the mic, Copy
   inside the tap, the share sheet, the Paste button's clipboard prompt); every

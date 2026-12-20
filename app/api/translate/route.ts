@@ -21,6 +21,7 @@ import {
 } from "@/lib/translate/paraphrase";
 import { normalizeForStt, sttNormalizeEnabled } from "@/lib/translate/normalize";
 import {
+  chunkNeedsConfirmation,
   estimateClipSeconds,
   fallbackTranscribeModel,
   otherPairLanguage,
@@ -398,13 +399,21 @@ async function transcribeClip(
   sttAudio: File,
   t: TranslateTiming,
   clipSeconds: number,
-  dir: Direction
+  dir: Direction,
+  // Set on a chunk of a long turn only (see the call). Left off, the request
+  // is exactly what it was.
+  confirm?: (text: string) => boolean
 ): Promise<string> {
+  const confirmSpeech = confirm ? { confirmSpeech: confirm } : {};
   if (dir.mode === "auto") {
     // The retry's hint is decided from the FIRST transcript: the language
     // it locked onto is the one it heard first, so the retry is hinted
     // toward the pair's other side (null when that cannot be told).
-    const first = await transcribeAudio(apiKey, sttAudio, { extraHint: dir.autoHint, model: dir.transcriber });
+    const first = await transcribeAudio(apiKey, sttAudio, {
+      extraHint: dir.autoHint,
+      model: dir.transcriber,
+      ...confirmSpeech
+    });
     const verdict = shortTranscriptVerdict(first, clipSeconds);
     t.stt1Words = verdict.words;
     t.wps = verdict.wps;
@@ -415,7 +424,7 @@ async function transcribeClip(
   }
   // Manual direction: the language is known, so the retry keeps the same
   // hint and only changes the model.
-  const first = await transcribeAudio(apiKey, sttAudio, { sourceLabel: dir.sourceLabel });
+  const first = await transcribeAudio(apiKey, sttAudio, { sourceLabel: dir.sourceLabel, ...confirmSpeech });
   const verdict = shortTranscriptVerdict(first, clipSeconds);
   t.stt1Words = verdict.words;
   t.wps = verdict.wps;
@@ -616,13 +625,31 @@ async function handle(req: NextRequest, t: TranslateTiming): Promise<NextRespons
     let sttError: unknown = null;
     if (sttAudio) {
       try {
-        heard = await transcribeClip(apiKey, sttAudio, t, clipSeconds, dir);
+        // Every chunk of a long turn is judged on its own, against its own
+        // length (2026-12-20): a chunk that is mostly quiet gets the silence
+        // guard's second opinion, so room noise written up as a word or two
+        // contributes "" and the chunks with speech in them are untouched.
+        heard = await transcribeClip(
+          apiKey,
+          sttAudio,
+          t,
+          clipSeconds,
+          dir,
+          chunked ? (text) => chunkNeedsConfirmation(text, clipSeconds) : undefined
+        );
       } catch (e) {
         sttError = e;
         heard = null;
       }
     }
     t.transcribeMs = since(t.stageStarted);
+    // A chunk that contributes nothing to its turn — quiet, dropped by the
+    // silence guard, or nothing but a collapsed loop (the reason is on the
+    // [taos-stt-guard] / [taos-stt] loop_collapsed line before this one).
+    // Numbers only.
+    if (chunked && audio && heard === "") {
+      console.log(`[taos-stt] chunk_dropped idx=${t.chunkIndex} chunk_ms=${chunkMs ?? "?"} part=${isPart ? 1 : 0}`);
+    }
 
     if (isPart) {
       // The audio is staged for review only for a speaker who opted in — and
