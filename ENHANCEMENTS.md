@@ -33,7 +33,7 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
   untouched. (3) whisper's trailing no-speech segments are cut. Logs, numbers
   only: `[taos-stt] loop_collapsed n=… runs=…`, `[taos-stt] chunk_dropped
   idx=…`, `[taos-stt] tail_trimmed segments=…`. Open: Tom's phone test; the
-  loop itself was NOT reproduced on synthetic audio (0 of ~120 runs — clean
+  loop itself was NOT reproduced on synthetic audio (0 of ~90 runs — clean
   generated noise is not a real room), so the first `loop_collapsed` line in
   production is the confirmation. Not done: trimming trailing silence on the
   phone (a MediaRecorder clip cannot be cut without re-encoding it), and a
