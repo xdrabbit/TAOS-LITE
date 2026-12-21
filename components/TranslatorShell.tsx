@@ -1328,6 +1328,8 @@ export function TranslatorShell({
     setRedoState("idle");
     setStatus("processing");
     let httpStatus = 0;
+    // The server heard no words in this audio (422 `nothing_heard`).
+    let nothingHeard = false;
     try {
       const form = new FormData();
       if (blob.size > 0) form.append("audio", blob, fileNameFor(mime));
@@ -1403,8 +1405,10 @@ export function TranslatorShell({
         reviewId?: unknown;
         error?: string;
         details?: string;
+        code?: string;
       };
       if (!res.ok) {
+        nothingHeard = res.status === 422 && payload.code === "nothing_heard";
         throw new Error(payload.details || payload.error || s.translateFailed);
       }
       // Translated: the turn no longer needs to live on the phone. Any other
@@ -1486,8 +1490,16 @@ export function TranslatorShell({
     } catch (e) {
       console.error("[translate] pipeline failed", e);
       setStatus("error");
+      // Nothing was heard (Tom, 2026-12-19): sending the same audio again can
+      // only come back empty, so there is no Retry, and the recording is not
+      // kept on the phone — otherwise it returns as "a recording that wasn't
+      // sent" and Send replays the silence forever. The message stays.
+      if (nothingHeard) {
+        const silentId = lastTurnIdRef.current;
+        if (silentId) void deleteTurn(silentId).then(() => refreshPending(silentId));
+      }
       // The audio is still here (and on the phone): never a dead end.
-      const held = lastBlobRef.current !== null;
+      const held = lastBlobRef.current !== null && !nothingHeard;
       const transient = isConnectionError(e) || httpStatus >= 500;
       setRetryKind(held ? (transient ? "auto" : "manual") : null);
       setError(
