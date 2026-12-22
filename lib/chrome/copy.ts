@@ -629,7 +629,17 @@ const EN = {
   dictateClear: "Clear",
   dictateCleaned: "As written, cleaned up",
   dictateTranslation: "What it says",
-  dictateUnclear: "Not clear in the original"
+  dictateUnclear: "Not clear in the original",
+
+  // ── Paywall: yearly billing (2026-12-22) ────────────────────────────────
+  // The Monthly / Yearly toggle and the yearly price line. Shown only once
+  // the yearly Stripe prices are configured (lib/stripe.ts yearlyAvailable).
+  // The amounts are not words — {price} is filled in by the paywall.
+  // Spanish: pendiente de revisión por Liz.
+  paywallMonthly: "Monthly",
+  paywallYearly: "Yearly",
+  paywallPerMonth: "/ mo",
+  paywallPerYear: "{price}/year · 2 months free"
 } as const;
 
 /** Every key the chrome can ask for. Derived — never hand-written. */
@@ -774,6 +784,10 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     dictateCleaned: "Tal como lo escribió, con puntuación", // pendiente de revisión por Liz
     dictateTranslation: "Lo que dice", // pendiente de revisión por Liz
     dictateUnclear: "No queda claro en el original", // pendiente de revisión por Liz
+    paywallMonthly: "Mensual", // pendiente de revisión por Liz
+    paywallYearly: "Anual", // pendiente de revisión por Liz
+    paywallPerMonth: "/ mes", // pendiente de revisión por Liz
+    paywallPerYear: "{price}/año · 2 meses gratis", // pendiente de revisión por Liz
     navPhoto: "Fotos",
     navVideo: "Subtítulos",
     navTutor: "Tutor de idiomas",
