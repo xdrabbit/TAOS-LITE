@@ -112,7 +112,8 @@ const SCREENS: Record<string, Loader> = {
   "love-in-translation": async () => (await import("@/app/love-in-translation/page")).default,
   privacy: async () => (await import("@/app/privacy/page")).default,
   terms: async () => (await import("@/app/terms/page")).default,
-  support: async () => (await import("@/app/support/page")).default
+  support: async () => (await import("@/app/support/page")).default,
+  mac: async () => (await import("@/app/mac/page")).default
 };
 
 /**
