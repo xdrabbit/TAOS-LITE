@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WalkieGate } from "@/components/walkie/WalkieGate";
 import { WalkieShell } from "@/components/walkie/WalkieShell";
-import { walkieEnabled, walkieMaxTurnMs, walkieRetentionDays } from "@/lib/walkie/flag";
+import { walkieMaxTurnMs, walkieOpen, walkieRetentionDays } from "@/lib/walkie/flag";
 import { isWalkieRoom, normalizeWalkieRoom } from "@/lib/walkie/room";
 
 // The /taokie screen, server side: the flag, the two knobs, and the room
@@ -17,7 +17,7 @@ import { isWalkieRoom, normalizeWalkieRoom } from "@/lib/walkie/room";
 
 export function walkieMetadata(): Metadata {
   // Never indexed, and no title to announce it while it is switched off.
-  if (!walkieEnabled()) return { robots: { index: false, follow: false } };
+  if (!walkieOpen()) return { robots: { index: false, follow: false } };
   return { title: "Taokie · TAOS", robots: { index: false, follow: false } };
 }
 
@@ -35,7 +35,7 @@ export function walkieRedirectPath(code: string): string {
 export function TaokieScreen({ room = "" }: { room?: string }): JSX.Element {
   const code = roomParam(room);
   return (
-    <WalkieGate enabled={walkieEnabled()} redirectPath={walkieRedirectPath(code)}>
+    <WalkieGate enabled={walkieOpen()} redirectPath={walkieRedirectPath(code)}>
       <WalkieShell maxTurnMs={walkieMaxTurnMs()} retentionDays={walkieRetentionDays()} initialRoom={code || undefined} />
     </WalkieGate>
   );

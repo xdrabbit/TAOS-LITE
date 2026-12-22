@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   getProfile,
-  getTier,
+  billingTier,
   saveTutorAttempt,
   startPackCheckout,
   supabase,
@@ -608,8 +608,10 @@ function Conversation({
   // (GET /api/tutor/balance, lib/tutor/meter.ts), because the browser cannot
   // see another tab's open reservation or the founder bypass — and a screen
   // that computes its own allowance is a screen that offers a session the mint
-  // then refuses.
-  const tier = getTier(profile);
+  // then refuses. It is the BILLING tier (what they pay for), not the
+  // effective one: during the 12 Days a free account must still see "free"
+  // on the Paywall and be able to subscribe (lib/holiday.ts).
+  const tier = billingTier(profile);
   const unlimited = balance?.unlimited ?? false;
   const [showPaywall, setShowPaywall] = useState(false);
   const [packBusy, setPackBusy] = useState<string | null>(null);

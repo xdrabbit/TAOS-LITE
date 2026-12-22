@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/lib/supabase", () => ({
   getMonthlyUsage: async () => ({ translations: 0, tutorSeconds: 0 }),
   getTier: () => "premium",
+  billingTier: () => "premium",
   isSubscriber: () => true,
   saveTranslation: async () => {},
   translationsLeft: () => Infinity,

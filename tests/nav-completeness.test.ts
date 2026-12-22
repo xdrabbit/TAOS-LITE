@@ -16,7 +16,8 @@
 // When this test fails, the question is "can a customer still get there?" —
 // not "which literal moved?".
 import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { walkieTileVisible } from "@/lib/walkie/flag";
 
 /** Nav surfaces: everything a person can tap without typing a URL. */
 const SURFACES = {
@@ -87,7 +88,11 @@ const GATED: Record<string, string> = {
   voz: "founder",
   // /taokie is the push-to-talk translation walkie, a founders-only P0 spike
   // (2026-11-01): a founder tile, and the page needs TAOS_WALKIE_ENABLED.
-  taokie: "founder",
+  // Since 2026-12-22 the tile's guard is `walkieTile` = walkieTileVisible():
+  // a founder, OR anyone during the 12 Days of TAOS (2026-12-24 → 2027-01-05,
+  // lib/holiday.ts). Stripping the block is still a customer's nav OUTSIDE
+  // the window; the dated half is pinned at the bottom of this file.
+  taokie: "walkieTile",
   // /review is the founder translation review (2026-11-04): a founder tile;
   // the routes 404 anyone else, and nothing is kept without the opt-in.
   review: "founder"
@@ -353,5 +358,32 @@ describe("the nav is three tiers, and each holds its own kind of thing", () => {
     expect(pills).not.toContain("▾");
     expect(pills).not.toContain('role="menu"');
     expect(pills).not.toContain("aria-haspopup");
+  });
+});
+
+// ── The 12 Days of TAOS (2026-12-22) ───────────────────────────────────────
+// The one gated tile that opens by DATE. Stripping `{walkieTile ? …}` above
+// is the customer's nav with the flags off; these pin when that is true. The
+// suite runs with NEXT_PUBLIC_TAOS_HOLIDAY=off (vitest.config.ts), so the
+// automatic date rule is switched back on here and the dates are injected.
+describe("Taokie's tile and the holiday window", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("the launcher asks walkieTileVisible(founder), not a bare holiday check", () => {
+    expect(code(SURFACES.app)).toContain("const walkieTile = walkieTileVisible(founder);");
+  });
+
+  it("shows a customer no Taokie tile before or after the window, and shows it inside", () => {
+    vi.stubEnv("NEXT_PUBLIC_TAOS_HOLIDAY", "");
+    expect(walkieTileVisible(false, new Date("2026-12-24T06:59:59Z"))).toBe(false);
+    expect(walkieTileVisible(false, new Date("2026-12-24T07:00:00Z"))).toBe(true);
+    expect(walkieTileVisible(false, new Date("2027-01-06T06:59:59Z"))).toBe(true);
+    expect(walkieTileVisible(false, new Date("2027-01-06T07:00:00Z"))).toBe(false);
+    expect(walkieTileVisible(true, new Date("2027-03-01T12:00:00Z"))).toBe(true);
+  });
+
+  it("the kill switch hides it again inside the window", () => {
+    vi.stubEnv("NEXT_PUBLIC_TAOS_HOLIDAY", "off");
+    expect(walkieTileVisible(false, new Date("2026-12-27T12:00:00Z"))).toBe(false);
   });
 });

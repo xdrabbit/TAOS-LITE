@@ -149,6 +149,12 @@ const EN = {
   navDeleteAccount: "Delete account",
   navSignOut: "Sign out",
 
+  // ── The 12 Days of TAOS (2026-12-24 → 2027-01-05, lib/holiday.ts) ───────
+  // The home-screen banner's own chrome. The day's spotlight itself lives in
+  // content/holiday/spotlights.ts, where Tom and Liz edit it.
+  holidayKicker: "The 12 Days of TAOS · free for everyone through Jan 5",
+  holidayHide: "Hide for today",
+
   // ── Live (/live) — the style toggle ─────────────────────────────────────
   // The first words on /live to come from this table; the rest of that screen
   // is still English in the shell. "Summary" is the honest name for what /live
@@ -778,6 +784,10 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     navMac: "TAOS para Mac", // pendiente de revisión por Liz
     navDeleteAccount: "Eliminar cuenta", // pendiente de revisión por Liz
     navSignOut: "Salir",
+
+    // Los 12 Días de TAOS — pendiente de revisión por Liz (2026-12-22)
+    holidayKicker: "Los 12 Días de TAOS · gratis para todos hasta el 5 de enero", // pendiente de revisión por Liz
+    holidayHide: "Ocultar por hoy", // pendiente de revisión por Liz
 
     // ── En vivo (/live) — PLACEHOLDERS escritos por un agente el 2026-11-15.
     // Cada línea: pendiente de revisión por Liz.
