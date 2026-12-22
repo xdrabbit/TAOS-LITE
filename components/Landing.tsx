@@ -303,6 +303,10 @@ export function Landing({ onSignIn }: { onSignIn: () => void }): JSX.Element {
             <a href="/support" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
               Support · Ayuda
             </a>
+            {" · "}
+            <a href="/mac" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
+              Mac app · App para Mac
+            </a>
           </span>
           <span className="text-xs text-amber-100/30">
             © {new Date().getFullYear()} TAOS ·{" "}

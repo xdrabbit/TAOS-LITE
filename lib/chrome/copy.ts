@@ -145,6 +145,7 @@ const EN = {
   navHistory: "History",
   navGuide: "How to use TAOS",
   navAbout: "About TAOS",
+  navMac: "TAOS for Mac",
   navDeleteAccount: "Delete account",
   navSignOut: "Sign out",
 
@@ -774,6 +775,7 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     navHistory: "Historial",
     navGuide: "Cómo usar",
     navAbout: "Acerca de TAOS",
+    navMac: "TAOS para Mac", // pendiente de revisión por Liz
     navDeleteAccount: "Eliminar cuenta", // pendiente de revisión por Liz
     navSignOut: "Salir",
 

@@ -49,7 +49,10 @@ const REACHABLE: Record<string, Array<keyof typeof SURFACES>> = {
   // footer. The apps link /privacy directly; About links all three.
   privacy: ["landing"],
   terms: ["landing"],
-  support: ["landing"]
+  support: ["landing"],
+  // The Mac app download (2026-12-22): the account menu, and the storefront
+  // footer for people who come to sign in and download.
+  mac: ["app", "landing"]
 };
 
 /**
@@ -268,7 +271,7 @@ describe("the nav is three tiers, and each holds its own kind of thing", () => {
   /** Every surface, gates aside. "" is the home screen, href="/". */
   const GRID = ["", "translate", "live", "tabletop", "chat", "vision"];
   /** Identity, and the two reading screens that go with it. */
-  const AVATAR = ["guide", "about", "delete-account"];
+  const AVATAR = ["guide", "about", "mac", "delete-account"];
 
   for (const screen of PILLS) {
     it(`/${screen} is one touch from the pill row`, () => {
