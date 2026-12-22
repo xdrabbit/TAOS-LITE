@@ -794,6 +794,7 @@ function Conversation({
       <Paywall
         email={email}
         currentTier={tier}
+        mine={mine}
         onClose={() => setShowPaywall(false)}
         onSignOut={() => void supabase.auth.signOut()}
       />

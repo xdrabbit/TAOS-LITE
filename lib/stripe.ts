@@ -68,16 +68,71 @@ export function assertLiveKey(): void {
 }
 
 export type PlanId = "basic" | "premium";
+export type BillingInterval = "monthly" | "yearly";
 
-export function priceForPlan(plan: PlanId): string {
+// ── Yearly plans (Tom, 2026-12-22: permanent, "2 months free") ─────────────
+//
+// Basic $59.90/yr and Premium $199.90/yr, beside the monthly prices rather
+// than instead of them. They are OPTIONAL in a way the monthly prices are not:
+// the code ships before the two Stripe prices exist, and until both env vars
+// are set the site has to behave exactly as it did before — paywall without a
+// yearly toggle, checkout refusing `interval: "yearly"`, the webhook mapping
+// monthly prices as always. So nothing here goes through `requirePrice` and
+// nothing here ever throws for a missing yearly var. There are no test-mode
+// fallbacks either: a preview with no yearly vars simply has no yearly plan.
+const YEARLY_PRICE_ENV = {
+  basic: "STRIPE_PRICE_BASIC_YEARLY",
+  premium: "STRIPE_PRICE_PREMIUM_YEARLY"
+} as const satisfies Record<PlanId, string>;
+
+/** The configured yearly price id for a plan, or null when it is not set. */
+export function yearlyPriceFor(plan: PlanId): string | null {
+  const value = process.env[YEARLY_PRICE_ENV[plan]]?.trim();
+  if (!value) return null;
+  // A monthly id pasted into the yearly slot would sell a year at the monthly
+  // price. Refuse it the quiet way (as unset) — the paywall hides the toggle.
+  const monthly = configuredPrice(plan === "premium" ? "STRIPE_PRICE_PREMIUM" : "STRIPE_PRICE_BASIC");
+  if (monthly && value === monthly) return null;
+  return value;
+}
+
+/**
+ * Whether the paywall may offer yearly billing. Both plans or neither: a
+ * toggle that works for one card and not the other is a worse screen than no
+ * toggle. This is the flag the client sees — never the price ids themselves.
+ */
+export function yearlyAvailable(): boolean {
+  return yearlyPriceFor("basic") !== null && yearlyPriceFor("premium") !== null;
+}
+
+export function priceForPlan(plan: PlanId, interval: BillingInterval = "monthly"): string {
+  if (interval === "yearly") {
+    // Never fall back to the monthly price: the customer was shown a yearly
+    // amount, and charging them a different one is worse than an error.
+    if (!yearlyAvailable()) throw new YearlyUnavailableError();
+    assertLiveKey();
+    return yearlyPriceFor(plan) as string;
+  }
   return requirePrice(plan === "premium" ? "STRIPE_PRICE_PREMIUM" : "STRIPE_PRICE_BASIC");
 }
 
-// Map a Stripe price id back to our tier label (used by the webhook).
+export class YearlyUnavailableError extends Error {
+  constructor() {
+    super("Yearly billing is not available yet.");
+    this.name = "YearlyUnavailableError";
+  }
+}
+
+// Map a Stripe price id back to our tier label (used by the webhook). A yearly
+// subscriber is the same tier as a monthly one — every gate reads the tier, not
+// the interval. The yearly ids are read without the fail-loud guard so an
+// unset yearly var can never break a monthly subscriber's sync.
 export function tierForPrice(priceId: string | null | undefined): "basic" | "premium" | null {
   if (!priceId) return null;
   if (priceId === requirePrice("STRIPE_PRICE_PREMIUM")) return "premium";
   if (priceId === requirePrice("STRIPE_PRICE_BASIC")) return "basic";
+  if (priceId === yearlyPriceFor("premium")) return "premium";
+  if (priceId === yearlyPriceFor("basic")) return "basic";
   return null;
 }
 

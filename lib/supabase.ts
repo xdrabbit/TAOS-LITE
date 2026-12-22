@@ -323,14 +323,19 @@ export function tutorSecondsLeft(p: Profile | null, u: MonthlyUsage | null): num
 }
 
 // Launch Stripe Checkout for a chosen plan; redirects the browser on success.
-export async function startCheckout(plan: "basic" | "premium" = "basic"): Promise<void> {
+// `interval` is "monthly" unless the paywall's Yearly toggle is on; the route
+// refuses "yearly" while the yearly prices are not configured.
+export async function startCheckout(
+  plan: "basic" | "premium" = "basic",
+  interval: "monthly" | "yearly" = "monthly"
+): Promise<void> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Please sign in again.");
   const res = await fetch("/api/stripe/checkout", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ plan })
+    body: JSON.stringify({ plan, interval })
   });
   const payload = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !payload.url) throw new Error(payload.error || "Could not start checkout.");

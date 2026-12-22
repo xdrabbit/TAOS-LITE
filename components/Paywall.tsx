@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { copyFor, splitAround } from "@/lib/chrome/copy";
 import { COMING_SOON, tutorComingSoon } from "@/lib/release";
 import { ROLLOVER_NOTE } from "@/lib/tutor/meterCopy";
 import { startCheckout, startPackCheckout, supabase, type Tier } from "@/lib/supabase";
@@ -9,6 +10,8 @@ interface Plan {
   id: "basic" | "premium";
   name: string;
   price: string;
+  /** Yearly price, "2 months free" — Tom, 2026-12-22. Shown only when offered. */
+  yearlyPrice: string;
   features: { text: string; tutor?: boolean }[];
   highlight?: boolean;
 }
@@ -23,6 +26,7 @@ const PLANS: Plan[] = [
     id: "basic",
     name: "Basic",
     price: "$5.99",
+    yearlyPrice: "$59.90",
     features: [
       { text: "Unlimited translation" },
       { text: "45 tutor minutes / month", tutor: true },
@@ -33,6 +37,7 @@ const PLANS: Plan[] = [
     id: "premium",
     name: "Premium",
     price: "$19.99",
+    yearlyPrice: "$199.90",
     features: [
       { text: "Unlimited translation" },
       { text: "200 tutor minutes / month", tutor: true },
@@ -46,10 +51,14 @@ export function Paywall({
   email,
   currentTier = "free",
   onClose,
-  onSignOut
+  onSignOut,
+  mine = "en"
 }: {
   email: string;
   currentTier?: Tier;
+  /** The phone owner's language. Today it drives the billing toggle and the
+   *  yearly line; PR #84 brings the rest of this screen with it. */
+  mine?: string;
   onClose?: () => void;
   onSignOut: () => void;
 }): JSX.Element {
@@ -57,6 +66,29 @@ export function Paywall({
   const [error, setError] = useState<string | null>(null);
   const isPaid = currentTier === "basic" || currentTier === "premium";
   const comingSoon = tutorComingSoon();
+  const copy = copyFor(mine);
+
+  // Yearly is offered only when the server says both yearly prices exist
+  // (GET /api/stripe/plans → { yearly }). Until it answers, and whenever it
+  // cannot, the screen is the monthly-only paywall it has always been.
+  const [yearlyOffered, setYearlyOffered] = useState(false);
+  const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/stripe/plans")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { yearly?: unknown } | null) => {
+        if (live && p?.yearly === true) setYearlyOffered(true);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  // Existing subscribers change plan or interval in the Stripe portal, so the
+  // toggle is for people about to buy.
+  const showToggle = yearlyOffered && !isPaid;
+  const yearly = showToggle && billing === "yearly";
 
   // Free users start a new checkout; existing subscribers switch plans in the
   // Stripe billing portal (avoids creating a second subscription).
@@ -67,7 +99,7 @@ export function Paywall({
       if (isPaid) {
         await openPortal();
       } else {
-        await startCheckout(plan);
+        await startCheckout(plan, yearly ? "yearly" : "monthly");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start checkout.");
@@ -132,6 +164,30 @@ export function Paywall({
           ) : null}
         </div>
 
+        {showToggle ? (
+          <div
+            role="radiogroup"
+            aria-label={`${copy.paywallMonthly} / ${copy.paywallYearly}`}
+            className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-black/20 p-1 text-sm"
+          >
+            {(["monthly", "yearly"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={billing === value}
+                onClick={() => setBilling(value)}
+                disabled={busy !== null}
+                className={`rounded-full px-4 py-1.5 font-medium transition ${
+                  billing === value ? "bg-amber-400 text-stone-950" : "text-amber-100/70 hover:text-amber-100"
+                }`}
+              >
+                {value === "monthly" ? copy.paywallMonthly : copy.paywallYearly}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <div className="mt-5 flex flex-col gap-3">
           {PLANS.map((p) => {
             const isCurrent = currentTier === p.id;
@@ -146,9 +202,18 @@ export function Paywall({
               >
                 <div className="flex items-baseline justify-between">
                   <span className="text-lg font-semibold text-white">{p.name}</span>
-                  <span className="text-amber-100/80">
-                    <span className="text-xl font-semibold text-white">{p.price}</span> / mo
-                  </span>
+                  {yearly ? (
+                    <span className="text-right text-amber-100/80">
+                      {splitAround(copy.paywallPerYear, "price")[0]}
+                      <span className="text-xl font-semibold text-white">{p.yearlyPrice}</span>
+                      {splitAround(copy.paywallPerYear, "price")[1]}
+                    </span>
+                  ) : (
+                    <span className="text-amber-100/80">
+                      <span className="text-xl font-semibold text-white">{p.price}</span>{" "}
+                      {copy.paywallPerMonth}
+                    </span>
+                  )}
                 </div>
                 <ul className="mt-2 flex flex-col gap-1 text-sm text-amber-50/80">
                   {p.features.map((f) => {
