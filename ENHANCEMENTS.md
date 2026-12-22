@@ -1311,6 +1311,14 @@ blank.
 
 ## Shipped
 
+- Yearly plans — Basic $59.90/year and Premium $199.90/year, "2 months free",
+  permanent and beside the monthly plans (Tom, 2026-12-22). Monthly / Yearly
+  toggle on the paywall for people about to buy; a yearly subscriber is the
+  same tier as a monthly one. Hidden until both `STRIPE_PRICE_BASIC_YEARLY` and
+  `STRIPE_PRICE_PREMIUM_YEARLY` are set — Tom creates the prices in Stripe
+  (steps in `docs/stripe-live-fire.md` "Yearly plans"). Spanish toggle copy
+  pendiente de revisión por Liz. (PR #180)
+
 - Never lose a home turn — every second of a home-screen turn is saved on the
   phone (IndexedDB) as it is heard and kept until its translation comes back
   or the person taps Delete. A failed 4:30 chunk, or two missed heartbeats to
