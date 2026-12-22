@@ -256,12 +256,14 @@ describe("the gate", () => {
     expect(files).toContain("turn/route.ts");
     for (const file of files) {
       const src = readFileSync(new URL(file, dir), "utf8");
-      expect(src, file).toMatch(/guardWalkie|walkieEnabled/);
+      // walkieOpen() is the flag OR the 12 Days of TAOS (lib/walkie/flag.ts,
+      // 2026-12-22); walkieSweepAllowed() is the sweep's version of it.
+      expect(src, file).toMatch(/guardWalkie|walkieOpen\(\)|walkieSweepAllowed\(\)/);
     }
     // The money route goes through guardSpend (inside guardWalkie), first.
     const guard = readFileSync(new URL("../lib/walkie/guard.ts", import.meta.url), "utf8");
     expect(guard).toContain("guardSpend");
-    expect(guard.indexOf("walkieEnabled()")).toBeLessThan(guard.indexOf("guardSpend(req)"));
+    expect(guard.indexOf("walkieOpen()")).toBeLessThan(guard.indexOf("guardSpend(req)"));
   });
 
   it("answers 404 everywhere with the flag off — before any provider is called", async () => {

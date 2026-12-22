@@ -16,6 +16,17 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Up next (roughly prioritized)
 
+- **The 12 Days of TAOS — built on `feat/holiday-ghosts`, not merged.** Tom,
+  2026-12-22: every signed-in account gets the paid features free from
+  2026-12-24 00:00 to the end of 2027-01-05 (Taos time), on and off by itself
+  from the dates (`lib/holiday.ts`, kill switch `NEXT_PUBLIC_TAOS_HOLIDAY=off`);
+  a daily spotlight banner on the home screen (`content/holiday/spotlights.ts`);
+  Taokie open to everyone in the window; four bilingual "Three Ghosts of TAOS"
+  emails to every account (`content/holiday/emails.ts`, gate
+  `TAOS_HOLIDAY_EMAIL`, off by default; cron on the four send days). Every
+  Spanish string pendiente de revisión por Liz. Known gap: tutor minutes used
+  Jan 1–5 still count against January's free 15 (the ledger is per month, not
+  per row). Runbook: `docs/holiday-2026.md`. (added 2026-12-22)
 - **Runaway filler loops in long home turns — fix open, not merged.** Tom,
   2026-12-20 06:56 MT: long home turns (auto mode, `gpt-4o-mini-transcribe`)
   where speech was followed by minutes of quiet or room noise came back ending

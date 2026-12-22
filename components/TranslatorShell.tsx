@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
+  billingTier,
   getMonthlyUsage,
-  getTier,
   isSubscriber,
   saveTranslation,
   translationsLeft,
@@ -13,6 +13,8 @@ import {
 } from "@/lib/supabase";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { InstallPrompt } from "./InstallPrompt";
+import { HolidayBanner } from "./HolidayBanner";
+import { walkieTileVisible } from "@/lib/walkie/flag";
 import { Paywall } from "./Paywall";
 import { QrShareModal } from "./QrShareModal";
 import { PersonalVoiceModal, useSecretTaps } from "./PersonalVoiceUnlock";
@@ -359,6 +361,18 @@ export function TranslatorShell({
   const rampWin = rampWindows(turnCapMs);
   const [usage, setUsage] = useState<MonthlyUsage | null>(null);
   const [showPaywall, setShowPaywall] = useState(false);
+  // taoslite.com/?subscribe=1 opens the plans straight away — the link the
+  // 12 Days emails and the last day's spotlight use. During the window the
+  // allowance banner (the usual way in) is hidden, because everyone is
+  // unlimited; this is the door that stays open. The marker is dropped from
+  // the address so a reload does not reopen it.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("subscribe") !== "1") return;
+    setShowPaywall(true);
+    url.searchParams.delete("subscribe");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
   const transLeft = translationsLeft(profile, usage);
   const trialBlocked = !subscriber && transLeft <= 0;
 
@@ -485,6 +499,10 @@ export function TranslatorShell({
   const fastVisible = fastEnabled() || founder;
   // /dictate, on the same two-function shape (lib/release.ts).
   const dictateVisible = dictateEnabled() || founder;
+  // Taokie's tile: founders always; EVERY signed-in account during the 12 Days
+  // of TAOS (lib/holiday.ts), when the routes open to everyone too
+  // (lib/walkie/flag.ts walkieOpen / walkieVisibleTo).
+  const walkieTile = walkieTileVisible(founder);
 
   // Which tile in the launcher is the screen you are already on. The header
   // only renders on "/" today, so this is "/" every time — it is read from the
@@ -1649,7 +1667,7 @@ export function TranslatorShell({
     return (
       <Paywall
         email={email}
-        currentTier={getTier(profile)}
+        currentTier={billingTier(profile)}
         onClose={() => setShowPaywall(false)}
         onSignOut={onSignOut}
       />
@@ -2046,9 +2064,10 @@ export function TranslatorShell({
                       ) : null}
                       {/* /taokie — the push-to-talk translation walkie, a
                           founders-only P0 spike (2026-11-01). Tiled behind
-                          `founder` like /voz; the page additionally needs the
-                          server-only TAOS_WALKIE_ENABLED to open. */}
-                      {founder ? (
+                          `walkieTile`: a founder, or anyone during the 12
+                          Days of TAOS; the page additionally needs the
+                          server-only TAOS_WALKIE_ENABLED (or the holiday). */}
+                      {walkieTile ? (
                         <a
                           href="/taokie"
                           role="menuitem"
@@ -2342,6 +2361,10 @@ export function TranslatorShell({
             or dismissed). Inline, above the trial banner — never floating over
             the record button. */}
         <InstallPrompt copy={s} />
+
+        {/* The 12 Days of TAOS (2026-12-24 → 2027-01-05): today's spotlight.
+            Renders nothing outside the window. */}
+        <HolidayBanner copy={s} lang={mine} founder={founder} />
 
         {/* Free-trial allowance banner (hidden for subscribers) */}
         {!subscriber && Number.isFinite(transLeft) ? (

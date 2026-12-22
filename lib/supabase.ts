@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { StudyLesson } from "@/lib/study/types";
+import { allowanceExclusionFilter, holidayActive } from "@/lib/holiday";
 
 // The publishable key is PUBLIC by design — it ships in the browser bundle of
 // every Supabase app. Security comes from Row-Level Security on the table, not
@@ -217,15 +218,31 @@ export interface MonthlyUsage {
   tutorSeconds: number;
 }
 
-// A user's effective tier. Canceled/expired subscribers fall back to Free (they
-// keep the free monthly allowance rather than being locked out).
-export function getTier(p: Profile | null): Tier {
+// What this person PAYS for — the Stripe-written fields and nothing else.
+// Canceled/expired subscribers fall back to Free (they keep the free monthly
+// allowance rather than being locked out). The Paywall and the pack buttons
+// read this one: during the 12 Days a free account must still be able to
+// subscribe, and must never be told "You're on Premium" or sent to a billing
+// portal it has no customer for.
+export function billingTier(p: Profile | null): Tier {
   if (!p) return "free";
   if (p.subscription_status === "comp") return "comp";
   if (p.subscription_status === "active") {
     return p.tier === "premium" ? "premium" : "basic";
   }
   return "free";
+}
+
+// A user's EFFECTIVE tier — what they may use right now. The same as
+// billingTier, except during the 12 Days of TAOS (lib/holiday.ts), when a
+// free account with a profile is treated as Premium: unlimited translation,
+// the ten-minute home turn, the ElevenLabs default. Premium, not comp: the
+// tutor stays metered (200 min), it is just the top paid plan's allowance.
+// A missing profile stays free — a failed load is never a grant.
+export function getTier(p: Profile | null, now: Date = new Date()): Tier {
+  const paid = billingTier(p);
+  if (paid === "free" && p && holidayActive(now)) return "premium";
+  return paid;
 }
 
 // Paid or comped → unlimited translation, no banners.
@@ -263,8 +280,13 @@ export function packSeconds(p: Profile | null): number {
 // anything that gates a session, ask GET /api/tutor/balance.
 export async function getMonthlyUsage(): Promise<MonthlyUsage> {
   const since = startOfMonthISO();
+  // Translations made during the 12 Days never count toward the free 25
+  // (lib/holiday.ts says why): one `or` that leaves the window out.
+  const exclude = allowanceExclusionFilter();
+  let txQuery = supabase.from(TABLE).select("id", { count: "exact", head: true }).gte("created_at", since);
+  if (exclude) txQuery = txQuery.or(exclude);
   const [tx, ts] = await Promise.all([
-    supabase.from(TABLE).select("id", { count: "exact", head: true }).gte("created_at", since),
+    txQuery,
     supabase.from("tutor_usage").select("seconds_used").eq("period", monthKey()).maybeSingle()
   ]);
   const translations = tx.count ?? 0;

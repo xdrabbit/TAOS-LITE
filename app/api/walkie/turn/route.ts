@@ -9,11 +9,10 @@ import { transcribeAudio } from "@/lib/translate/transcribe";
 import { chatCompletion, getOpenAIKey } from "@/lib/translateProvider";
 import { PERSONAL_VOICE_HEADER } from "@/lib/tts/personalVoice";
 import { TTS_STANDALONE_HEADER, TTS_SURFACE_HEADER } from "@/lib/tts/deviceHints";
-import { walkieEnabled } from "@/lib/walkie/flag";
+import { walkieOpen, walkieVisibleTo } from "@/lib/walkie/flag";
 import { keepTurnForReview, speakerKeepsAudio } from "@/lib/review/capture";
 import { walkieNotFound } from "@/lib/walkie/guard";
 import { guardSpend } from "@/lib/spendGuard";
-import { isFounder } from "@/lib/release";
 import { isWalkieRoom, normalizeWalkieRoom } from "@/lib/walkie/room";
 import {
   countWalkieTurnAsHomeTurn,
@@ -141,7 +140,7 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
     // The three steps of lib/walkie/guard.ts, spelled out here because this
     // is the route that spends: the flag (404 before anything), guardSpend
     // (401, lib/spendGuard.ts, unweakened), the founder (404 for anyone else).
-    if (!walkieEnabled()) {
+    if (!walkieOpen()) {
       t.err = "flag_off";
       return walkieNotFound();
     }
@@ -151,7 +150,7 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
       return guard.response;
     }
     const user = guard.user;
-    if (!user || !isFounder(user.email)) {
+    if (!user || !walkieVisibleTo(user.email, true)) {
       t.err = "not_founder";
       return walkieNotFound();
     }

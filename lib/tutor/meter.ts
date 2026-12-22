@@ -51,6 +51,7 @@
 
 import type { Tier } from "@/lib/supabase";
 import { isFounder } from "@/lib/release";
+import { holidayActive } from "@/lib/holiday";
 import { hasServiceRoleKey, supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type TutorSessionEndReason = "user" | "cap" | "idle" | "error" | "unknown";
@@ -350,16 +351,24 @@ export class TutorMeterUnavailableError extends Error {
   }
 }
 
-/** The effective tier for a profile row, mirroring getTier() in lib/supabase. */
+/**
+ * The effective tier for a profile row, mirroring getTier() in lib/supabase —
+ * including the 12 Days of TAOS (lib/holiday.ts): inside the window a free
+ * profile is Premium, so tutor minutes, voz tries, Live save (when its
+ * audience is `subscribers`) and the share sign-off all follow. A missing row
+ * stays free: a failed lookup is never a grant. Billing never asks this — the
+ * Stripe routes read subscription_status themselves.
+ */
 export function tierFromProfile(
-  profile: { subscription_status?: string | null; tier?: string | null } | null
+  profile: { subscription_status?: string | null; tier?: string | null } | null,
+  now: Date = new Date()
 ): Tier {
   if (!profile) return "free";
   if (profile.subscription_status === "comp") return "comp";
   if (profile.subscription_status === "active") {
     return profile.tier === "premium" ? "premium" : "basic";
   }
-  return "free";
+  return holidayActive(now) ? "premium" : "free";
 }
 
 export interface TutorUser {
