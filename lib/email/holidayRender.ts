@@ -2,7 +2,7 @@
 // one message as a duet (Tom, 2026-12-22). The words are in
 // content/holiday/emails.ts and content/holiday/spotlights.ts; this file is
 // only the layout, the same old-fashioned table HTML as lib/email/render.ts
-// (no web fonts, one static image, nothing that tracks an open).
+// (no web fonts, static images only, nothing that tracks an open).
 //
 // What can appear: the fixed copy, links on the email origin, the unsubscribe
 // URL and the footer address. There is no parameter through which anything
@@ -15,7 +15,7 @@ import {
   SUBSCRIBE_PATH,
   type HolidayEmailKind
 } from "@/content/holiday/emails";
-import { spotlightFor } from "@/content/holiday/spotlights";
+import { SPOTLIGHT_VIDEO_COPY, spotlightFor, spotlightVideoPath } from "@/content/holiday/spotlights";
 
 export interface HolidayRenderInput {
   kind: HolidayEmailKind;
@@ -45,7 +45,10 @@ function esc(value: string): string {
 // yin-yang is the only image: a static file on the site
 // (public/email/holiday/<kind>.png, drawn by scripts/holiday-email-art.mjs),
 // the same for every reader, with no query string — so it can't tell us who
-// opened what. Every word in it is also in the text below it.
+// opened what. Every word in it is also in the text below it. A spotlight
+// day with a video adds its poster (public/holiday/video/<day>.jpg, the same
+// rule: static, no query string), linked to the public watch page
+// /12days/<day> — an email can't play a video or overlay a play button.
 const PINE = "#0f3a2e";
 const EMBER = "#d8402b";
 const EN_BUBBLE =
@@ -104,6 +107,21 @@ export function renderHolidayEmail(input: HolidayRenderInput): RenderedHolidayEm
     rows.push(duet(box("en", LINK_EN), box("es", LINK_ES)));
     for (const lang of ["en", "es"] as const) {
       text.push(spot.title[lang], spot.line[lang], ...spot.links.map((l) => `${l.label[lang]}: ${origin}${l.href}`), "");
+    }
+    if (spot.video) {
+      const watch = SPOTLIGHT_VIDEO_COPY.watchVideo;
+      const watchUrl = `${origin}${spotlightVideoPath(spot.day)}`;
+      const alt = `▶ ${watch.en}: ${spot.title.en} · ${watch.es}: ${spot.title.es}`;
+      rows.push(
+        `<tr><td align="center" style="padding:0 0 16px;">` +
+          `<a href="${esc(watchUrl)}" style="display:inline-block;text-decoration:none;">` +
+          `<img src="${esc(origin + spot.video.poster)}" width="200" height="356" alt="${esc(alt)}" style="display:block;width:200px;height:356px;border:0;border-radius:16px;background:#14201c;"></a>` +
+          `<p style="margin:8px 0 0;font-size:15px;line-height:1.4;">` +
+          `<a href="${esc(watchUrl)}" lang="en" style="${LINK_EN}">&#9654; ${esc(watch.en)}</a> &middot; ` +
+          `<a href="${esc(watchUrl)}" lang="es" style="${LINK_ES}">${esc(watch.es)}</a></p>` +
+          `</td></tr>`
+      );
+      text.push(`▶ ${watch.en} · ${watch.es}: ${watchUrl}`, "");
     }
   }
 

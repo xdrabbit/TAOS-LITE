@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HOLIDAY_EMAILS, SCROOGE, type HolidayEmailKind } from "@/content/holiday/emails";
+import { spotlightFor } from "@/content/holiday/spotlights";
 import { renderHolidayEmail } from "@/lib/email/holidayRender";
 
 // The duet layout (Tom, 2026-12-22): each English paragraph, then its Spanish.
@@ -33,8 +34,12 @@ describe("12 Days email layout", () => {
       expect(out).toContain(`src="${ORIGIN}/email/holiday/${kind}.png"`);
       expect(out).toContain(`alt="${html(en.title)} · ${html(es.title)}"`);
       expect(existsSync(`public/email/holiday/${kind}.png`)).toBe(true);
-      // The only image, and nothing per-reader in its address.
-      expect(out.match(/<img /g)).toHaveLength(1);
+      // The only image besides a spotlight video's poster, and nothing
+      // per-reader in either address.
+      const day = HOLIDAY_EMAILS[kind].spotlightDay;
+      const poster = day ? spotlightFor(day)?.video : undefined;
+      expect(out.match(/<img /g)).toHaveLength(poster ? 2 : 1);
+      for (const m of out.matchAll(/<img src="([^"]+)"/g)) expect(m[1]).not.toContain("?");
     });
   }
 
@@ -44,6 +49,45 @@ describe("12 Days email layout", () => {
       const want = HOLIDAY_EMAILS[kind].scrooge;
       expect(out.includes(html(SCROOGE.en.title)), kind).toBe(want);
       expect(out.includes(html(SCROOGE.es.title)), kind).toBe(want);
+    }
+  });
+
+  it("Present shows Day 1's video poster, linked to the public watch page, with both languages", () => {
+    const { html: out, text } = render("present");
+    const spot = spotlightFor("2026-12-25")!;
+    const watch = `${ORIGIN}/12days/2026-12-25`;
+    expect(out).toContain(`src="${ORIGIN}/holiday/video/2026-12-25.jpg"`);
+    expect(out).toContain(
+      `alt="${html(`▶ Watch the video: ${spot.title.en} · Ver el video: ${spot.title.es}`)}"`
+    );
+    // The image itself is the link, and so is the line under it.
+    expect(out).toMatch(new RegExp(`<a href="${watch}"[^>]*><img src="${ORIGIN}/holiday/video/2026-12-25\\.jpg"`));
+    expect(out.match(new RegExp(`href="${watch}"`, "g"))).toHaveLength(3);
+    expect(out).toContain("&#9654; Watch the video</a>");
+    expect(out).toContain(">Ver el video</a>");
+    expect(text).toContain(`▶ Watch the video · Ver el video: ${watch}`);
+    // With the spotlight block, after its links.
+    expect(out.indexOf(`src="${ORIGIN}/holiday/video/`)).toBeGreaterThan(out.indexOf(`${ORIGIN}/vision`));
+  });
+
+  it("a spotlight without a video has no poster and no watch link", () => {
+    // Future carries Dec 26's spotlight, which has no video.
+    for (const kind of ["future", "past", "last"] as const) {
+      const { html: out, text } = render(kind);
+      expect(out, kind).not.toContain("/holiday/video/");
+      expect(out, kind).not.toContain("/12days/");
+      expect(text, kind).not.toContain("/12days/");
+    }
+    // And Present falls back the same way the day its video is taken out.
+    const spot = spotlightFor("2026-12-25")!;
+    const video = spot.video;
+    try {
+      delete spot.video;
+      const { html: out } = render("present");
+      expect(out).not.toContain("/12days/");
+      expect(out.match(/<img /g)).toHaveLength(1);
+    } finally {
+      spot.video = video;
     }
   });
 
