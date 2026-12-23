@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Spotlight } from "@/content/holiday/spotlights";
+import { useEffect, useRef, useState } from "react";
+import { SPOTLIGHT_VIDEO_COPY as V, type Spotlight, type SpotlightVideo } from "@/content/holiday/spotlights";
 import type { ChromeCopy } from "@/lib/chrome/copy";
 import { denverDay } from "@/lib/holiday";
 import { bannerSpotlight, HOLIDAY_DISMISS_KEY, spotlightLang } from "@/lib/holidayBanner";
@@ -12,10 +12,12 @@ import { bannerSpotlight, HOLIDAY_DISMISS_KEY, spotlightLang } from "@/lib/holid
 // (the dismissal is in localStorage and the preview is in the URL), so it
 // never renders on the server and never fights hydration. Outside the window
 // it renders nothing at all. Rules: lib/holidayBanner.ts. Copy:
-// content/holiday/spotlights.ts.
+// content/holiday/spotlights.ts. A day with a `video` also gets a Watch
+// button that plays it in an overlay on top of the home screen.
 
 export function HolidayBanner({ copy, lang, founder }: { copy: ChromeCopy; lang: string; founder: boolean }): JSX.Element | null {
   const [spot, setSpot] = useState<Spotlight | null>(null);
+  const [watching, setWatching] = useState(false);
 
   useEffect(() => {
     let hiddenDay: string | null = null;
@@ -59,6 +61,15 @@ export function HolidayBanner({ copy, lang, founder }: { copy: ChromeCopy; lang:
               {link.label[l]}
             </a>
           ))}
+          {spot.video ? (
+            <button
+              type="button"
+              onClick={() => setWatching(true)}
+              className="inline-flex min-h-[36px] items-center rounded-full border border-amber-300/60 px-3 py-1 text-xs font-semibold text-amber-100"
+            >
+              ▶ {V.watch.en} · {V.watch.es}
+            </button>
+          ) : null}
         </div>
       </div>
       <button
@@ -70,6 +81,66 @@ export function HolidayBanner({ copy, lang, founder }: { copy: ChromeCopy; lang:
       >
         ×
       </button>
+      {watching && spot.video ? (
+        <SpotlightVideoOverlay video={spot.video} title={spot.title[l]} onClose={() => setWatching(false)} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The day's video over the whole screen; closing it unmounts (and stops) it. */
+function SpotlightVideoOverlay({
+  video,
+  title,
+  onClose
+}: {
+  video: SpotlightVideo;
+  title: string;
+  onClose: () => void;
+}): JSX.Element {
+  const ref = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    // Opened by a tap, so most browsers let it start straight away; if one
+    // refuses, the native controls are there and one more tap plays it.
+    ref.current?.play()?.catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]"
+    >
+      <div className="flex max-h-full flex-col items-end gap-2" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={`${V.close.en} · ${V.close.es}`}
+          className="min-h-[36px] rounded-full bg-white/10 px-3 text-sm font-semibold text-amber-100"
+        >
+          × {V.close.en} · {V.close.es}
+        </button>
+        <video
+          ref={ref}
+          src={video.src}
+          poster={video.poster}
+          controls
+          playsInline
+          preload="none"
+          className="aspect-[9/16] max-h-[calc(100dvh-6rem)] w-auto max-w-full rounded-2xl bg-black"
+        />
+      </div>
     </div>
   );
 }
