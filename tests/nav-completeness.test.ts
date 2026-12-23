@@ -98,6 +98,18 @@ const GATED: Record<string, string> = {
   review: "founder"
 };
 
+/**
+ * Public pages a person reaches from OUTSIDE the app, by a link someone sent
+ * them, and that no nav surface is meant to offer. Each says where its links
+ * come from.
+ */
+const OFF_NAV: Record<string, string> = {
+  // The 12 Days of TAOS watch page, /12days/<day> (2026-12-23): linked from
+  // the holiday emails, whose readers may be signed out. Signed in, the same
+  // video plays from the home-screen banner's Watch button instead.
+  "12days": "content/holiday/spotlights.ts spotlightVideoPath()"
+};
+
 function read(path: string): string {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
@@ -203,13 +215,20 @@ describe("every screen is accounted for", () => {
   it("classifies every route under app/ as reachable or gated", () => {
     // The anti-orphan check. Add app/whatever and this fails until you say,
     // out loud and in this file, whether a customer can get to it.
-    const classified = [...Object.keys(REACHABLE), ...Object.keys(GATED)].sort();
+    const classified = [...Object.keys(REACHABLE), ...Object.keys(GATED), ...Object.keys(OFF_NAV)].sort();
     expect(appRoutes()).toEqual(classified);
   });
 
   it("does not classify a screen as both reachable and gated", () => {
     for (const screen of Object.keys(GATED)) {
       expect(Object.keys(REACHABLE)).not.toContain(screen);
+    }
+  });
+
+  it("does not classify an off-nav page as reachable or gated too", () => {
+    for (const screen of Object.keys(OFF_NAV)) {
+      expect(Object.keys(REACHABLE)).not.toContain(screen);
+      expect(Object.keys(GATED)).not.toContain(screen);
     }
   });
 });
