@@ -90,7 +90,8 @@ export const SPOTLIGHTS: Spotlight[] = [
     links: [
       { href: "/chat", label: { en: "Open Chat", es: "Abrir Chat" } }, // pendiente de revisión por Liz
       { href: "/mac", label: { en: "Get TAOS for Mac", es: "Descargar TAOS para Mac" } } // pendiente de revisión por Liz
-    ]
+    ],
+    video: { src: "/holiday/video/2026-12-26.mp4", poster: "/holiday/video/2026-12-26.jpg" }
   },
   {
     day: "2026-12-27",

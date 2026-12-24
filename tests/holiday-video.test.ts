@@ -20,8 +20,8 @@ vi.mock("next/navigation", async () => {
 });
 
 describe("spotlight videos", () => {
-  it("only Christmas Day has a video for now, at the agreed file names", () => {
-    expect(SPOTLIGHTS.filter((s) => s.video).map((s) => s.day)).toEqual(["2026-12-25"]);
+  it("Days 1 and 2 have videos so far, at the agreed file names", () => {
+    expect(SPOTLIGHTS.filter((s) => s.video).map((s) => s.day)).toEqual(["2026-12-25", "2026-12-26"]);
     expect(spotlightFor("2026-12-25")?.video).toEqual({
       src: "/holiday/video/2026-12-25.mp4",
       poster: "/holiday/video/2026-12-25.jpg"
@@ -38,7 +38,7 @@ describe("spotlight videos", () => {
 
   it("spotlightWithVideo is null for a day without one, or outside the 12 Days", () => {
     expect(spotlightWithVideo("2026-12-25")?.day).toBe("2026-12-25");
-    expect(spotlightWithVideo("2026-12-26")).toBeNull();
+    expect(spotlightWithVideo("2026-12-27")).toBeNull();
     expect(spotlightWithVideo("2027-02-01")).toBeNull();
     expect(spotlightVideoPath("2026-12-25")).toBe("/12days/2026-12-25");
   });
@@ -46,12 +46,12 @@ describe("spotlight videos", () => {
 
 describe("the watch page /12days/<day>", () => {
   it("is built only for days with a video, and anything else is not rendered", () => {
-    expect(generateStaticParams()).toEqual([{ day: "2026-12-25" }]);
+    expect(generateStaticParams()).toEqual([{ day: "2026-12-25" }, { day: "2026-12-26" }]);
     expect(dynamicParams).toBe(false);
   });
 
   it("404s for a day without a video, a day outside the window, and nonsense", () => {
-    for (const day of ["2026-12-26", "2027-01-05", "2027-02-01", "nonsense"]) {
+    for (const day of ["2026-12-27", "2027-01-05", "2027-02-01", "nonsense"]) {
       let digest: unknown;
       try {
         WatchPage({ params: { day } });

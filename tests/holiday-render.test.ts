@@ -71,8 +71,8 @@ describe("12 Days email layout", () => {
   });
 
   it("a spotlight without a video has no poster and no watch link", () => {
-    // Future carries Dec 26's spotlight, which has no video.
-    for (const kind of ["future", "past", "last"] as const) {
+    // Past (Dec 24) and Last (Jan 5) carry spotlights without a video.
+    for (const kind of ["past", "last"] as const) {
       const { html: out, text } = render(kind);
       expect(out, kind).not.toContain("/holiday/video/");
       expect(out, kind).not.toContain("/12days/");
@@ -89,6 +89,12 @@ describe("12 Days email layout", () => {
     } finally {
       spot.video = video;
     }
+  });
+
+  it("Future carries Day 2's poster", () => {
+    const { html: out } = render("future");
+    expect(out).toContain(`src="${ORIGIN}/holiday/video/2026-12-26.jpg"`);
+    expect(out).toContain(`${ORIGIN}/12days/2026-12-26`);
   });
 
   it("both buttons go to the email's own page", () => {
