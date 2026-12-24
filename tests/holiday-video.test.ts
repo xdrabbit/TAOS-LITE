@@ -2,7 +2,8 @@
 // page at /12days/<day> that 404s for a day without one, and the banner's
 // Watch button only when there is something to watch.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -20,8 +21,11 @@ vi.mock("next/navigation", async () => {
 });
 
 describe("spotlight videos", () => {
-  it("Days 1 and 2 have videos so far, at the agreed file names", () => {
-    expect(SPOTLIGHTS.filter((s) => s.video).map((s) => s.day)).toEqual(["2026-12-25", "2026-12-26"]);
+  it("every day with a video has its files in public/, and Christmas Day has one", () => {
+    for (const s of SPOTLIGHTS.filter((x) => x.video)) {
+      expect(existsSync(join(process.cwd(), "public", s.video!.src)), s.day).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", s.video!.poster)), s.day).toBe(true);
+    }
     expect(spotlightFor("2026-12-25")?.video).toEqual({
       src: "/holiday/video/2026-12-25.mp4",
       poster: "/holiday/video/2026-12-25.jpg"
@@ -38,7 +42,7 @@ describe("spotlight videos", () => {
 
   it("spotlightWithVideo is null for a day without one, or outside the 12 Days", () => {
     expect(spotlightWithVideo("2026-12-25")?.day).toBe("2026-12-25");
-    expect(spotlightWithVideo("2026-12-27")).toBeNull();
+    expect(spotlightWithVideo("2026-12-24")).toBeNull();
     expect(spotlightWithVideo("2027-02-01")).toBeNull();
     expect(spotlightVideoPath("2026-12-25")).toBe("/12days/2026-12-25");
   });
@@ -46,12 +50,12 @@ describe("spotlight videos", () => {
 
 describe("the watch page /12days/<day>", () => {
   it("is built only for days with a video, and anything else is not rendered", () => {
-    expect(generateStaticParams()).toEqual([{ day: "2026-12-25" }, { day: "2026-12-26" }]);
+    expect(generateStaticParams()).toEqual(SPOTLIGHTS.filter((s) => s.video).map((s) => ({ day: s.day })));
     expect(dynamicParams).toBe(false);
   });
 
   it("404s for a day without a video, a day outside the window, and nonsense", () => {
-    for (const day of ["2026-12-27", "2027-01-05", "2027-02-01", "nonsense"]) {
+    for (const day of ["2026-12-24", "2027-01-06", "2027-02-01", "nonsense"]) {
       let digest: unknown;
       try {
         WatchPage({ params: { day } });
