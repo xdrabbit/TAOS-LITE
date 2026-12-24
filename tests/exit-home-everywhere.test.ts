@@ -113,7 +113,12 @@ const SCREENS: Record<string, Loader> = {
   privacy: async () => (await import("@/app/privacy/page")).default,
   terms: async () => (await import("@/app/terms/page")).default,
   support: async () => (await import("@/app/support/page")).default,
-  mac: async () => (await import("@/app/mac/page")).default
+  mac: async () => (await import("@/app/mac/page")).default,
+  // The public 12 Days watch page, shown for a day that has a video.
+  "12days/[day]": async () => {
+    const Page = (await import("@/app/12days/[day]/page")).default;
+    return () => Page({ params: { day: "2026-12-25" } });
+  }
 };
 
 /**

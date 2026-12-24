@@ -7,6 +7,11 @@
 //   title  — a few words
 //   line   — one sentence
 //   links  — one or two features, each a path on taoslite.com and a label
+//   video  — optional: a short how-to, played from the banner, from the
+//            public watch page /12days/<day> and (as its poster) in the
+//            emails. Both are files in public/holiday/video/, named by day:
+//            <day>.mp4 (1080x1920 H.264) and <day>.jpg (its poster). A day
+//            without `video` simply has no Watch button and no email image.
 //
 // Every link must be a screen EVERY signed-in account can open during the
 // window (tests/holiday-banner.test.ts checks each path is a real app/ route
@@ -27,13 +32,30 @@ export interface SpotlightLink {
   label: SpotlightText;
 }
 
+export interface SpotlightVideo {
+  /** Site path of the MP4, like "/holiday/video/2026-12-25.mp4". */
+  src: string;
+  /** Site path of its JPEG poster, like "/holiday/video/2026-12-25.jpg". */
+  poster: string;
+}
+
 export interface Spotlight {
   /** The day in Taos, YYYY-MM-DD. */
   day: string;
   title: SpotlightText;
   line: SpotlightText;
   links: SpotlightLink[];
+  /** A how-to video for the day, if one has been made. */
+  video?: SpotlightVideo;
 }
+
+/** The words around a spotlight's video, the same on every day. */
+export const SPOTLIGHT_VIDEO_COPY = {
+  watch: { en: "Watch", es: "Ver" }, // pendiente de revisión por Liz
+  watchVideo: { en: "Watch the video", es: "Ver el video" }, // pendiente de revisión por Liz
+  close: { en: "Close", es: "Cerrar" }, // pendiente de revisión por Liz
+  openTaos: { en: "Open TAOS", es: "Abrir TAOS" } // pendiente de revisión por Liz
+} as const;
 
 export const SPOTLIGHTS: Spotlight[] = [
   {
@@ -55,7 +77,8 @@ export const SPOTLIGHTS: Spotlight[] = [
     links: [
       { href: "/live", label: { en: "Open Live", es: "Abrir En vivo" } }, // pendiente de revisión por Liz
       { href: "/vision", label: { en: "Translate a photo", es: "Traducir una foto" } } // pendiente de revisión por Liz
-    ]
+    ],
+    video: { src: "/holiday/video/2026-12-25.mp4", poster: "/holiday/video/2026-12-25.jpg" }
   },
   {
     day: "2026-12-26",
@@ -67,7 +90,8 @@ export const SPOTLIGHTS: Spotlight[] = [
     links: [
       { href: "/chat", label: { en: "Open Chat", es: "Abrir Chat" } }, // pendiente de revisión por Liz
       { href: "/mac", label: { en: "Get TAOS for Mac", es: "Descargar TAOS para Mac" } } // pendiente de revisión por Liz
-    ]
+    ],
+    video: { src: "/holiday/video/2026-12-26.mp4", poster: "/holiday/video/2026-12-26.jpg" }
   },
   {
     day: "2026-12-27",
@@ -170,4 +194,15 @@ export const SPOTLIGHTS: Spotlight[] = [
 /** The spotlight for a Taos day, or null outside the 12 Days. */
 export function spotlightFor(day: string): Spotlight | null {
   return SPOTLIGHTS.find((s) => s.day === day) ?? null;
+}
+
+/** The public page that plays a day's video: /12days/<day>. */
+export function spotlightVideoPath(day: string): string {
+  return `/12days/${day}`;
+}
+
+/** The spotlight for a day, only if it has a video (else null). */
+export function spotlightWithVideo(day: string): (Spotlight & { video: SpotlightVideo }) | null {
+  const spot = spotlightFor(day);
+  return spot?.video ? (spot as Spotlight & { video: SpotlightVideo }) : null;
 }
