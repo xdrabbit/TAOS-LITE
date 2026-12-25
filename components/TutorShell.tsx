@@ -795,7 +795,7 @@ function Conversation({
         email={email}
         currentTier={tier}
         onClose={() => setShowPaywall(false)}
-        onSignOut={() => void supabase.auth.signOut()}
+        onSignOut={() => void supabase.auth.signOut({ scope: "local" })}
       />
     );
   }
