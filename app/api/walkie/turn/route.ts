@@ -4,9 +4,11 @@ import { POST as speakLine } from "@/app/api/tts/route";
 import { getLanguageLabel, isSupportedLanguageCode } from "@/lib/realtime/languages";
 import { canSpeak } from "@/lib/languages/catalog";
 import { parseContextField } from "@/lib/translate/context";
-import { buildInstructions } from "@/lib/translate/prompts";
-import { transcribeAudio } from "@/lib/translate/transcribe";
-import { chatCompletion, getOpenAIKey } from "@/lib/translateProvider";
+import { CANTONESE_STT_HINT } from "@/lib/translate/prompts";
+import { paraphraseAuto } from "@/lib/translate/paraphrase";
+import { topLevelFromSegments } from "@/lib/translate/segments";
+import { autoTranscribeModel, transcribeAudio } from "@/lib/translate/transcribe";
+import { getOpenAIKey } from "@/lib/translateProvider";
 import { PERSONAL_VOICE_HEADER } from "@/lib/tts/personalVoice";
 import { TTS_STANDALONE_HEADER, TTS_SURFACE_HEADER } from "@/lib/tts/deviceHints";
 import { walkieOpen, walkieVisibleTo } from "@/lib/walkie/flag";
@@ -212,8 +214,16 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
       return NextResponse.json({ error: "You and your partner are set to the same language." }, { status: 400 });
     }
 
-    const sourceLabel = getLanguageLabel(sourceLanguage);
-    const targetLabel = getLanguageLabel(targetLanguage);
+    // The phone's two languages are the PAIR, not the direction (2026-12-25).
+    // Tom and Liz, Christmas Day: Liz's phone still said "I speak English",
+    // so her Spanish was sent as en→es. It came back untranslated or half
+    // English, and /api/tts — which picks the clone from sourceLanguage —
+    // spoke it in Tom's voice. Now the turn is auto-detected the way home's
+    // Auto-detect is: transcribe with no language hint, let the model say
+    // which of the two was spoken, translate into the other, and speak in the
+    // clone of the language actually used. A wrong setting can no longer
+    // flip the voice or skip the translation.
+    const pairHint = sourceLanguage === "yue" || targetLanguage === "yue" ? CANTONESE_STT_HINT : undefined;
     const mime = audio.type || "audio/webm";
     const id = crypto.randomUUID();
 
@@ -226,7 +236,9 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
 
     stage = "transcribe";
     stageStarted = performance.now();
-    const original = (await transcribeAudio(apiKey, audio, { sourceLabel })).slice(0, MAX_TEXT_CHARS);
+    const original = (
+      await transcribeAudio(apiKey, audio, { extraHint: pairHint, model: autoTranscribeModel() })
+    ).slice(0, MAX_TEXT_CHARS);
     t.transcribeMs = since(stageStarted);
     t.srcChars = original.length;
     if (!original) {
@@ -240,18 +252,22 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
 
     stage = "translate";
     stageStarted = performance.now();
-    const translation = (
-      await chatCompletion(apiKey, {
-        model: translateModel(),
-        temperature: 0.2, // both tones — see app/api/translate/route.ts paraphrase()
-        messages: [
-          { role: "system", content: buildInstructions(sourceLabel, targetLabel, "detailed", context) },
-          { role: "user", content: original }
-        ]
-      })
-    )
-      .trim()
-      .slice(0, MAX_TEXT_CHARS);
+    // The pair's first language is the phone's own: if the model's reply is
+    // unreadable, the turn falls back to what the phone said (logged).
+    const segments = await paraphraseAuto(
+      apiKey,
+      original,
+      "detailed",
+      { code: sourceLanguage, label: getLanguageLabel(sourceLanguage) },
+      { code: targetLanguage, label: getLanguageLabel(targetLanguage) },
+      context
+    );
+    const top = topLevelFromSegments(segments);
+    const translation = top.translation.trim().slice(0, MAX_TEXT_CHARS);
+    const spokenIn = top.sourceLanguage;
+    const heardIn = top.targetLanguage;
+    t.src = spokenIn;
+    t.tgt = heardIn;
     t.translateMs = since(stageStarted);
     t.outChars = translation.length;
     if (!translation) throw new Error("Translation response was empty.");
@@ -264,7 +280,7 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
     let speechPath: string | null = null;
     let speechEngine: string | null = null;
     let ttsFailed = false;
-    if (canSpeak(targetLanguage)) {
+    if (canSpeak(heardIn)) {
       const engine = engineRaw === "openai" || engineRaw === "fishaudio" || engineRaw === "google" ? engineRaw : "elevenlabs";
       const headers = new Headers({ "Content-Type": "application/json" });
       const auth = req.headers.get("authorization");
@@ -278,7 +294,7 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
       const ttsReq = new NextRequest(new URL("/api/tts", req.url), {
         method: "POST",
         headers,
-        body: JSON.stringify({ text: translation, engine, sourceLanguage, targetLanguage })
+        body: JSON.stringify({ text: translation, engine, sourceLanguage: spokenIn, targetLanguage: heardIn })
       });
       const ttsRes = await speakLine(ttsReq);
       t.ttsMs = since(stageStarted);
@@ -318,8 +334,8 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
     const row = await insertWalkieMessage({
       room,
       senderId: user.id,
-      sourceLang: sourceLanguage,
-      targetLang: targetLanguage,
+      sourceLang: spokenIn,
+      targetLang: heardIn,
       originalText: original,
       translationText: translation,
       audioPath: recPath,
@@ -334,8 +350,8 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
     waitUntil(
       countWalkieTurnAsHomeTurn({
         senderId: user.id,
-        sourceLang: sourceLanguage,
-        targetLang: targetLanguage,
+        sourceLang: spokenIn,
+        targetLang: heardIn,
         originalText: original,
         translationText: translation
       }).catch(() => false)
@@ -352,15 +368,15 @@ async function handle(req: NextRequest, t: WalkieTimingFields): Promise<NextResp
             keepTurnForReview({
               user,
               surface: "taokie",
-              mode: "manual",
+              mode: "auto",
               audio: bytes,
               audioMime: mime,
-              sourceLang: sourceLanguage,
-              targetLang: targetLanguage,
+              sourceLang: spokenIn,
+              targetLang: heardIn,
               originalText: original,
               translationText: translation,
               recMs,
-              transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL?.trim() || "gpt-4o-transcribe",
+              transcribeModel: autoTranscribeModel(),
               translateModel: translateModel(),
               timings: {
                 rec_ms: recMs ?? undefined,

@@ -128,6 +128,8 @@ const TRANSLATION = "But it's insurance, I already paid the house bill";
 
 // ── The OpenAI mock ────────────────────────────────────────────────────────
 const openai: Array<{ url: string; body: unknown }> = [];
+/** The language the fake model says was spoken. TRANSCRIPT is Spanish. */
+let spokenLang = "es";
 function installFetch(): void {
   vi.stubGlobal(
     "fetch",
@@ -140,9 +142,12 @@ function installFetch(): void {
       if (url.includes("/v1/chat/completions")) {
         const body = JSON.parse(String(init?.body)) as unknown;
         openai.push({ url, body });
-        return new Response(JSON.stringify({ choices: [{ message: { content: TRANSLATION } }] }), {
-          status: 200
+        // The turn is auto-detected within the pair (2026-12-25): the model
+        // answers home's Auto-detect JSON, saying which language it heard.
+        const content = JSON.stringify({
+          segments: [{ source_lang: spokenLang, original: TRANSCRIPT, translation: TRANSLATION }]
         });
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
       }
       throw new Error(`unexpected fetch ${url}`);
     })
@@ -193,6 +198,7 @@ beforeEach(() => {
   delete process.env.CRON_SECRET;
   ops.length = 0;
   openai.length = 0;
+  spokenLang = "es";
   ttsCalls.length = 0;
   logs.length = 0;
   storageAnswer.upload = { error: null };
@@ -359,7 +365,7 @@ describe("busy-lock: one voice on the channel", () => {
 
 // ── 4. Partner-language targeting ──────────────────────────────────────────
 describe("the turn translates into the PARTNER's language", () => {
-  it("transcribes in the sender's language and translates into targetLanguage", async () => {
+  it("translates a Spanish speaker's turn into the partner's English", async () => {
     const res = await turn.POST(turnRequest({ auth: "liz", source: "es", target: "en", voiceKey: "shh" }));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { message: Record<string, unknown> };
@@ -385,6 +391,37 @@ describe("the turn translates into the PARTNER's language", () => {
     expect(ttsCalls[0].headers["x-taos-voice-key"]).toBe("shh");
     expect(ttsCalls[0].headers["x-taos-surface"]).toBe("walkie");
     expect(ttsCalls[0].headers.authorization).toBe("Bearer liz");
+  });
+
+  it("follows the language actually spoken, not the phone's setting (Christmas 2026)", async () => {
+    // Liz's phone still said "I speak English", so it sent en→es while she
+    // spoke Spanish. Before: Spanish "translated" into Spanish, in Tom's
+    // clone. Now: heard as Spanish, translated into English, in her clone.
+    const res = await turn.POST(turnRequest({ auth: "liz", source: "en", target: "es", voiceKey: "shh" }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { message: Record<string, unknown> };
+    expect(body.message.source_lang).toBe("es");
+    expect(body.message.target_lang).toBe("en");
+    expect(body.message.translation_text).toBe(TRANSLATION);
+    expect(ttsCalls).toHaveLength(1);
+    expect(ttsCalls[0].body).toMatchObject({ text: TRANSLATION, sourceLanguage: "es", targetLanguage: "en" });
+
+    // The transcriber gets no language hint, so it can hear either side.
+    const stt = openai.find((c) => c.url.includes("audio/transcriptions"))?.body as FormData;
+    expect(stt.get("language")).toBeNull();
+    const chat = openai.find((c) => c.url.includes("chat/completions"))?.body as {
+      response_format?: { type: string };
+    };
+    expect(chat.response_format?.type).toBe("json_object");
+  });
+
+  it("keeps the phone's direction when the speaker used the language it says", async () => {
+    spokenLang = "en";
+    const res = await turn.POST(turnRequest({ auth: "tom", source: "en", target: "es" }));
+    const body = (await res.json()) as { message: Record<string, unknown> };
+    expect(body.message.source_lang).toBe("en");
+    expect(body.message.target_lang).toBe("es");
+    expect(ttsCalls[0].body).toMatchObject({ sourceLanguage: "en", targetLanguage: "es" });
   });
 
   it("refuses a pair where the partner's language is the sender's", async () => {
