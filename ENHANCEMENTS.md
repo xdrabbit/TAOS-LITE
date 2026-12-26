@@ -641,6 +641,8 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Ideas
 
+- **Gravity musical discussions** — monthly conversational concept, four weekly memorization passages and customizable musical arrangements, daily phrase and opt-in email from the same versioned lesson, direct Tutor access and Sentence Builder/Arcade practice. Start with curated past-tense founder preview; use only consented history and approved audio. (added 2026-12-26)
+
 - **Project Gravity — Tutor Sessions + Arcade.** Make learning a destination: Today / Sessions / Arcade, curated bilingual patterns and an interactive Sentence Builder, then unaided recall and transfer. First founder preview in issue #172; future consented personal songs, licensed audio, spaced recall and paired challenges require separate review. No playback XP or streak pressure. (added 2026-12-15)
 
 - **Interpreter mode in the founders' own cloned voices** — the realtime models
