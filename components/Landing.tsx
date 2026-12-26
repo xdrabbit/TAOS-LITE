@@ -1,5 +1,6 @@
 "use client";
 
+import { OPERATOR } from "@/lib/legal/types";
 import { COMING_SOON, tutorComingSoon } from "@/lib/release";
 
 // Tutor is gated off for v1.0.0 (lib/release.ts), and this page is the
@@ -309,7 +310,7 @@ export function Landing({ onSignIn }: { onSignIn: () => void }): JSX.Element {
             </a>
           </span>
           <span className="text-xs text-amber-100/30">
-            © {new Date().getFullYear()} TAOS ·{" "}
+            © {new Date().getFullYear()} {OPERATOR} ·{" "}
             {comingSoon
               ? "Real-time translation for the people in front of you"
               : "Real-time translation & language tutoring"}
