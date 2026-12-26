@@ -2255,15 +2255,15 @@ export function TranslatorShell({
                     >
                       {nav.navAbout}
                     </a>
-                    {/* The Mac app download (/mac, 2026-12-22): signed-in only,
-                        so its door is in the account menu. */}
+                    {/* TAOS Dictate for iPhone, Mac and Android (/apps, 2026-12-25).
+                        The Mac download (/mac) is one tap further in. */}
                     <a
-                      href="/mac"
+                      href="/apps"
                       role="menuitem"
-                      aria-label={nav.navMac}
+                      aria-label={nav.navApps}
                       className="flex min-h-[44px] w-full items-center border-t border-white/10 px-4 py-2.5 text-left text-sm text-amber-100 transition hover:bg-amber-400/10"
                     >
-                      {nav.navMac}
+                      {nav.navApps}
                     </a>
                     {/* Deleting the account is a page of its own (/delete-account):
                         it says what goes and what stays before anything happens. */}

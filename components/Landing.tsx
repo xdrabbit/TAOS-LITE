@@ -167,6 +167,11 @@ export function Landing({ onSignIn }: { onSignIn: () => void }): JSX.Element {
               Try it now, no signup
             </a>
           </div>
+          {/* TAOS Dictate is a separate app, and people come here looking for
+              it (2026-12-25): one line that sends them to the right place. */}
+          <a href="/apps" className="text-sm text-amber-200/90 underline underline-offset-4 hover:text-amber-100">
+            Looking for the app? Get TAOS Dictate · Descarga la app
+          </a>
           <p className="text-xs text-amber-100/40">No credit card to start · cancel anytime</p>
         </section>
 
@@ -305,8 +310,8 @@ export function Landing({ onSignIn }: { onSignIn: () => void }): JSX.Element {
               Support · Ayuda
             </a>
             {" · "}
-            <a href="/mac" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
-              Mac app · App para Mac
+            <a href="/apps" className="underline-offset-2 hover:text-amber-100/70 hover:underline">
+              Get the app · Descargar la app
             </a>
           </span>
           <span className="text-xs text-amber-100/30">
