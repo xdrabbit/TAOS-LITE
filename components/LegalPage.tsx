@@ -1,5 +1,5 @@
 import { ExitHome } from "@/components/ExitHome";
-import type { Block, LegalDoc, LegalVersion, Lang } from "@/lib/legal/types";
+import { OPERATOR, type Block, type LegalDoc, type LegalVersion, type Lang } from "@/lib/legal/types";
 
 // One page for /privacy, /terms and /support: the English document, then the
 // Spanish one, with a jump link at the top. Plain text with mailto/https
@@ -78,6 +78,11 @@ export function LegalPage({ doc }: { doc: LegalDoc }): JSX.Element {
         <Version v={doc.en} lang="en" updated={doc.updated} />
         <hr className="mt-14 border-amber-100/10" />
         <Version v={doc.es} lang="es" updated={doc.updated} />
+        {/* The company behind the app, on every legal page: Apple matches the
+            developer account's organization against the website. */}
+        <footer className="mt-14 text-center text-xs text-amber-100/40">
+          © {new Date().getFullYear()} {OPERATOR}
+        </footer>
       </div>
     </main>
   );
