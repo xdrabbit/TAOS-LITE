@@ -25,6 +25,7 @@ import { copyFor } from "@/lib/chrome/copy";
 import { useLanguagePair } from "@/lib/translate/useLanguagePair";
 import { pairDirection, type PairSide } from "@/lib/translate/pair";
 import { jsonAuthHeaders } from "@/lib/authClient";
+import { isTextOnlyLanguage, requestSpeech } from "@/lib/tts/speech";
 import { ExitHome } from "./ExitHome";
 
 // ── /translate: manual typing surface with personalized predictive autocomplete
@@ -70,6 +71,12 @@ export function TranslateShell(): JSX.Element {
   const [trained, setTrained] = useState(true);
 
   const [translation, setTranslation] = useState("");
+  // The direction the translation on screen was made in, so Play speaks it in
+  // the clone of the language it was TYPED in (voice follows the speaker) even
+  // if the You/Them toggle moves afterwards.
+  const [spoken, setSpoken] = useState<{ source: string; target: string } | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [translating, setTranslating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,12 +169,60 @@ export function TranslateShell(): JSX.Element {
       };
       if (!res.ok) throw new Error(payload.details || payload.error || "Translation failed.");
       setTranslation(typeof payload.translation === "string" ? payload.translation : "");
+      setSpoken({ source: sourceLanguage, target: targetLanguage });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Translation failed.");
     } finally {
       setTranslating(false);
     }
   }, [input, sourceLanguage, targetLanguage, translating]);
+
+  // A new (or cleared) translation stops the old one's voice, and leaving the
+  // screen stops it too.
+  useEffect(() => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setPlaying(false);
+  }, [translation]);
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  // Play: the translation through the one TTS door (lib/tts/speech.ts), the
+  // same call home and /fast make. A second tap while it plays stops it.
+  const play = useCallback(async () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlaying(false);
+      return;
+    }
+    if (!translation || !spoken) return;
+    setPlaying(true);
+    try {
+      const blob = await requestSpeech(
+        { text: translation, sourceLanguage: spoken.source, targetLanguage: spoken.target },
+        { surface: "translate" }
+      );
+      if (!blob) {
+        setPlaying(false);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      const done = () => {
+        if (audioRef.current === audio) audioRef.current = null;
+        URL.revokeObjectURL(url);
+        setPlaying(false);
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      await audio.play();
+    } catch {
+      audioRef.current = null;
+      setPlaying(false);
+      setError("Couldn't play the voice — try again.");
+    }
+  }, [translation, spoken]);
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -376,6 +431,32 @@ export function TranslateShell(): JSX.Element {
               <p className="text-pretty text-[clamp(1.5rem,6vw,2.2rem)] font-semibold leading-tight tracking-tight text-white">
                 {translation}
               </p>
+              {/* Tier-2 (text-only) targets have no voice: no button rather
+                  than a speaker that does nothing (same rule as /fast). */}
+              {spoken && !isTextOnlyLanguage(spoken.target) ? (
+                <button
+                  type="button"
+                  data-translate-play
+                  onClick={() => void play()}
+                  aria-label={copy.playAria}
+                  aria-pressed={playing}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-base font-semibold text-stone-950 transition active:scale-95"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5"
+                  >
+                    {playing ? <path d="M7 7h10v10H7z" /> : <path d="M11 5L6 9H3v6h3l5 4V5zM16 9a4 4 0 010 6" />}
+                  </svg>
+                  {copy.play}
+                </button>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-1 items-center justify-center rounded-3xl border border-dashed border-white/10 px-5 py-10 text-center text-amber-100/40">

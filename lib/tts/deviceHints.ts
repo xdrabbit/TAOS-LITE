@@ -19,6 +19,8 @@ export const TTS_SURFACES = [
   "study",
   "tutor",
   "fast",
+  // /translate: the typing screen's Play (12 Days Day 4, "Type it, hear it").
+  "translate",
   "try",
   // Taokie: /api/walkie/turn speaks through the real /api/tts handler.
   "walkie"
