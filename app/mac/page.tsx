@@ -5,7 +5,7 @@ import { MacDownload } from "@/components/MacDownload";
 // a signed-in account gets the file (GET /api/mac-download).
 
 export const metadata: Metadata = {
-  title: "TAOS for Mac",
+  title: "TAOS Dictate for Mac",
   description: "Hold a key, talk, and your words are typed wherever you are on your Mac."
 };
 
