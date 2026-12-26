@@ -7,7 +7,7 @@ import { SUPPORT_EMAIL } from "@/lib/about";
 // Spanish pendiente de revisión por Liz.
 
 export const SUPPORT_DOC: LegalDoc = {
-  updated: "2026-12-08",
+  updated: "2026-12-25",
   en: {
     title: "Support",
     intro: [
@@ -20,7 +20,7 @@ export const SUPPORT_DOC: LegalDoc = {
         blocks: [
           "On the website, sign in with Google.",
           "In the TAOS Dictate app, sign in with a code sent to your email: no password. Enter your email, then the code from the message. If it doesn't arrive within a minute or two, check your spam folder.",
-          "TAOS Dictate (the iPhone, iPad, Mac and Android app) is invitation-only for now, so it signs in existing TAOS accounts only."
+          "TAOS Dictate is open to everyone. If you're new, entering your email creates your account. If you already use TAOS on the website, use the same email."
         ]
       },
       {
@@ -74,7 +74,7 @@ export const SUPPORT_DOC: LegalDoc = {
         blocks: [
           "En la web, inicia sesión con Google.",
           "En la app TAOS Dictate, inicia sesión con un código que llega a tu correo, sin contraseña. Escribe tu correo y luego el código del mensaje. Si no llega en uno o dos minutos, revisa la carpeta de spam.",
-          "TAOS Dictate (la app para iPhone, iPad, Mac y Android) es solo por invitación por ahora, así que solo acepta cuentas de TAOS que ya existen."
+          "TAOS Dictate está abierta para todos. Si es tu primera vez, al escribir tu correo se crea tu cuenta. Si ya usas TAOS en el sitio web, usa el mismo correo." // pendiente de revisión por Liz
         ]
       },
       {

@@ -26,7 +26,9 @@ const SURFACES = {
   /** The logged-out storefront, which is what a QR code opens. */
   landing: "components/Landing.tsx",
   /** The share sheet: the QR itself, and whatever travels alongside it. */
-  share: "components/QrShareModal.tsx"
+  share: "components/QrShareModal.tsx",
+  /** /apps: the iPhone, Mac or Android chooser. */
+  apps: "components/GetApps.tsx"
 } as const;
 
 /**
@@ -51,9 +53,10 @@ const REACHABLE: Record<string, Array<keyof typeof SURFACES>> = {
   privacy: ["landing"],
   terms: ["landing"],
   support: ["landing"],
-  // The Mac app download (2026-12-22): the account menu, and the storefront
-  // footer for people who come to sign in and download.
-  mac: ["app", "landing"]
+  // Get TAOS Dictate (2026-12-25): the account menu and the storefront. The Mac
+  // download is one tap further in, from its card there.
+  apps: ["app", "landing"],
+  mac: ["apps"]
 };
 
 /**
@@ -295,7 +298,7 @@ describe("the nav is three tiers, and each holds its own kind of thing", () => {
   /** Every surface, gates aside. "" is the home screen, href="/". */
   const GRID = ["", "translate", "live", "tabletop", "chat", "vision"];
   /** Identity, and the two reading screens that go with it. */
-  const AVATAR = ["guide", "about", "mac", "delete-account"];
+  const AVATAR = ["guide", "about", "apps", "delete-account"];
 
   for (const screen of PILLS) {
     it(`/${screen} is one touch from the pill row`, () => {
