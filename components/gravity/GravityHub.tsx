@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  gravityLesson,
   wordTiles,
   type GravityDirection,
 } from "@/lib/gravity/lesson";
@@ -16,6 +15,8 @@ import {
   submitGravity,
   type GravityProgress,
 } from "@/lib/gravity/progress";
+import { sessionLesson, type GravitySession } from "@/lib/gravity/discussion";
+import { MusicalDiscussion } from "./MusicalDiscussion";
 import { getTutorModule } from "@/lib/tutor/modules";
 import { studyEnabled } from "@/lib/release";
 
@@ -33,6 +34,7 @@ export function GravityHub({
   onClose: () => void;
 }): JSX.Element {
   const [direction, setDirection] = useState<GravityDirection>("en-es");
+  const [session, setSession] = useState<GravitySession>("starter");
   return (
     <main className="min-h-screen px-4 pb-12 pt-6">
       <div className="mx-auto flex max-w-md flex-col gap-5">
@@ -60,8 +62,16 @@ export function GravityHub({
             <option value="es-en">Español → English</option>
           </select>
         </label>
+        <label className="flex flex-col gap-2 text-sm text-amber-100">
+          Session · Sesión
+          <select className={button} value={session} onChange={(e) => setSession(e.target.value as GravitySession)}>
+            <option value="starter">Want / need · Querer / necesitar</option>
+            <option value="past">Discussion 01 · Week 1 · Lo que pasó</option>
+          </select>
+        </label>
         <LessonExperience
-          key={`${userId}:${direction}`}
+          key={`${userId}:${direction}:${session}`}
+          session={session}
           userId={userId}
           direction={direction}
         />
@@ -91,11 +101,13 @@ export function GravityHub({
 function LessonExperience({
   userId,
   direction,
+  session,
 }: {
   userId: string;
   direction: GravityDirection;
+  session: GravitySession;
 }): JSX.Element {
-  const lesson = gravityLesson(direction);
+  const lesson = sessionLesson(direction, session);
   const key = gravityStorageKey(userId, lesson);
   const [tab, setTab] = useState<Tab>("Today");
   const [progress, setProgress] = useState<GravityProgress>(freshGravity);
@@ -105,9 +117,9 @@ function LessonExperience({
   const es = lesson.target === "es";
   const say = (en: string, spanish: string): string => (es ? en : spanish);
   useEffect(() => {
-    setProgress(readGravity(key, gravityLesson(direction)));
+    setProgress(readGravity(key, sessionLesson(direction, session)));
     setReady(true);
-  }, [key, direction]);
+  }, [key, direction, session]);
   function update(next: GravityProgress): void {
     setProgress(next);
     setPersistent(saveGravity(key, next));
@@ -140,7 +152,9 @@ function LessonExperience({
           </button>
         ))}
       </nav>
-      {tab === "Today" ? (
+      {tab === "Today" && session === "past" ? (
+        <MusicalDiscussion direction={direction} onPractice={() => setTab("Arcade")} />
+      ) : tab === "Today" ? (
         <section className="rounded-3xl border border-amber-200/20 bg-gradient-to-br from-amber-300/15 to-stone-900 p-6">
           <p className="text-xs uppercase tracking-widest text-amber-200/70">
             01 / {es ? intent.title : intent.titleEs}
@@ -179,6 +193,21 @@ function LessonExperience({
             {say("challenges completed", "retos completados")}
           </p>
         </section>
+      ) : tab === "Sessions" && session === "past" ? (
+        <>
+          <MusicalDiscussion direction={direction} onPractice={() => setTab("Arcade")} />
+          <section className="rounded-3xl border border-white/15 p-5">
+            <h2 className="text-lg font-semibold text-white">{say("Practice lyrics · selected lines", "Letra de práctica · selección")}</h2>
+            <ol className="mt-3 space-y-4">
+              {lesson.lyrics.map((line) => (
+                <li key={line.en}>
+                  <p lang={lesson.target} className="text-lg text-white">{line[lesson.target]}</p>
+                  <p lang={lesson.learner} className="text-sm text-amber-100/70">{line[lesson.learner]}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
       ) : tab === "Sessions" ? (
         <section className="rounded-3xl border border-white/15 bg-white/[0.04] p-5">
           <p className="text-xs uppercase tracking-widest text-amber-200/70">
