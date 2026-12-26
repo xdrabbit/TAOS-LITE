@@ -6,7 +6,7 @@
 // to the bucket and change MAC_APP_FILE / MAC_APP_VERSION here.
 
 export const MAC_APP_BUCKET = "mac-app";
-export const MAC_APP_FILE = "TAOS-1.0-1.zip";
-export const MAC_APP_VERSION = "1.0";
+export const MAC_APP_FILE = "TAOS-1.0.1-12.zip";
+export const MAC_APP_VERSION = "1.0.1";
 /** How long a download link works. Long enough to start a 3 MB download. */
 export const MAC_APP_LINK_SECONDS = 300;
