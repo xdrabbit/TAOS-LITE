@@ -42,7 +42,7 @@ describe("musical discussion", () => {
     expect(screen.queryByText(pastDiscussion.passage.es)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Practice with Sentence Builder" }));
     expect(screen.getByRole("heading", { name: "Sentence Builder" })).toBeTruthy();
-    for (const word of ["Me", "dijiste", "anoche"]) fireEvent.click(screen.getByRole("button", { name: word, exact: true }));
+    for (const word of ["Me", "dijiste", "anoche"]) fireEvent.click(screen.getByRole("button", { name: word }));
     fireEvent.click(screen.getByRole("button", { name: "Check sentence" }));
     expect(screen.getByRole("status").textContent).toContain("Correct construction");
   });
