@@ -11,38 +11,38 @@ import { ExitHome } from "./ExitHome";
 
 const WORDS = {
   en: {
-    title: "TAOS for Mac",
+    title: "TAOS Dictate for Mac",
     lead: "Talk anywhere on your Mac. Hold the Right Option key, speak, let go — your words are typed where your cursor is, cleaned up, in your style.",
     needs: `Version ${MAC_APP_VERSION} · macOS 14 or later · Apple silicon or Intel`,
-    download: "Download TAOS for Mac",
+    download: "Download TAOS Dictate for Mac",
     working: "Getting your download…",
     signIn: "Sign in to TAOS to download the Mac app.",
     signInLink: "Sign in",
     failed: "The download isn't available right now. Try again in a minute.",
     stepsTitle: "Install",
     steps: [
-      "Open the downloaded file. It unzips to TAOS.",
-      "Drag TAOS into your Applications folder, then open it. It lives in the menu bar, up by the clock.",
+      "Open the downloaded file. It unzips to TAOS Dictate.",
+      "Drag TAOS Dictate into your Applications folder, then open it. If you have an older one called TAOS, quit it and move it to the Trash.",
       "Sign in with the same email you use here.",
-      "Allow the Microphone, and turn TAOS on in System Settings → Privacy & Security → Accessibility so it can type for you.",
+      "Follow the setup window. It asks for the microphone, then shows you how to let TAOS Dictate type for you.",
       "Click in any text box, hold Right Option and talk. Let go when you're done."
     ]
   },
   es: {
-    title: "TAOS para Mac",
+    title: "TAOS Dictate para Mac",
     lead: "Habla en cualquier lugar de tu Mac. Mantén la tecla Opción derecha, habla y suelta: tus palabras se escriben donde está el cursor, limpias y en tu estilo.",
     needs: `Versión ${MAC_APP_VERSION} · macOS 14 o posterior · Apple silicon o Intel`,
-    download: "Descargar TAOS para Mac",
+    download: "Descargar TAOS Dictate para Mac",
     working: "Preparando tu descarga…",
     signIn: "Inicia sesión en TAOS para descargar la app de Mac.",
     signInLink: "Iniciar sesión",
     failed: "La descarga no está disponible ahora. Inténtalo en un minuto.",
     stepsTitle: "Instalar",
     steps: [
-      "Abre el archivo descargado. Se descomprime como TAOS.",
-      "Arrastra TAOS a tu carpeta Aplicaciones y ábrelo. Vive en la barra de menús, junto al reloj.",
+      "Abre el archivo descargado. Se descomprime como TAOS Dictate.",
+      "Arrastra TAOS Dictate a tu carpeta Aplicaciones y ábrelo. Si tienes una versión anterior llamada TAOS, ciérrala y muévela a la Papelera.",
       "Inicia sesión con el mismo correo que usas aquí.",
-      "Permite el Micrófono y activa TAOS en Ajustes del Sistema → Privacidad y seguridad → Accesibilidad para que pueda escribir por ti.",
+      "Sigue la ventana de configuración. Pide el micrófono y luego te muestra cómo dejar que TAOS Dictate escriba por ti.",
       "Haz clic en cualquier cuadro de texto, mantén Opción derecha y habla. Suelta cuando termines."
     ]
   }
