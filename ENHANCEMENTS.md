@@ -1252,6 +1252,23 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
   (added 2026-10-01 from the evening spent failing to get the viewer onto
   Liz's phone)
 
+- **Tutor: manually add personal focus words — ON HOLD, may be deprecated.**
+  Let Tom, Liz, and all Tutor users type in words they want to focus on in
+  their language studies, including words that do not appear in the current
+  course or lesson.
+  - Keep a personal focus-word list for each learner and target language,
+    with the ability to add, edit, and remove words.
+  - Let learners select their words for focused Tutor practice and review,
+    including meanings, pronunciation, examples, and recall exercises.
+  - Connect manual entries to the planned Tutor notebook and saved-vocabulary
+    features, with entry available directly in the Tutor rather than requiring
+    a lesson word to be tapped or saved first.
+  → On hold 2026-12-26: a newer idea supersedes this one. Do not build it.
+  Keep it here until that idea is written up, then retire it or fold what
+  still applies into the new entry. First recorded only on the uncommitted
+  `docs/tutor-focus-words` worktree, never on main.
+  (added 2026-09-06 from Tom's request for himself, Liz, and other users)
+
 ## Languages: the two tiers, and adding one
 
 TAOS speaks **100 languages** as of 2026-08-17 — the whole list lives in
