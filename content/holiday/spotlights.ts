@@ -103,7 +103,8 @@ export const SPOTLIGHTS: Spotlight[] = [
     links: [
       { href: "/taokie", label: { en: "Try Taokie", es: "Probar Taokie" } }, // pendiente de revisión por Liz
       { href: "/tabletop", label: { en: "Open Table", es: "Abrir Mesa" } } // pendiente de revisión por Liz
-    ]
+      ],
+    video: { src: "/holiday/video/2026-12-27.mp4", poster: "/holiday/video/2026-12-27.jpg" }
   },
   {
     day: "2026-12-28",
