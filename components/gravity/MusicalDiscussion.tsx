@@ -17,7 +17,9 @@ export function MusicalDiscussion({ direction, onPractice }: {
   const learner = target === "es" ? "en" : "es";
   const say = (en: string, es: string) => learner === "en" ? en : es;
   const [day, setDay] = useState(0);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [recall, setRecall] = useState(false);
+  const activeDay = selectedDay ?? day;
   useEffect(() => {
     const refresh = () => setDay(discussionDay(new Date()));
     refresh();
@@ -35,15 +37,15 @@ export function MusicalDiscussion({ direction, onPractice }: {
       <p className="mt-4 text-xs uppercase text-amber-100/70">
         {say("Phrase of the day", "Frase del día")}
       </p>
-      <p lang={target} className="mt-1 text-xl text-white">{pastDiscussion.days[day][target]}</p>
-      <p lang={learner} className="text-sm text-amber-100/80">{pastDiscussion.days[day][learner]}</p>
+      <p lang={target} className="mt-1 text-xl text-white">{pastDiscussion.days[activeDay][target]}</p>
+      <p lang={learner} className="text-sm text-amber-100/80">{pastDiscussion.days[activeDay][learner]}</p>
       <div className="my-4 grid grid-cols-7 gap-1" aria-label={say("Practice day", "Día de práctica")}>
         {pastDiscussion.days.map((_, index) => (
-          <button type="button" key={index} aria-pressed={index === day}
+          <button type="button" key={index} aria-pressed={index === activeDay}
             aria-label={say("Day ", "Día ") + (index + 1)}
             className={"min-h-[44px] rounded-lg border border-amber-200/30 text-sm " +
-              (index === day ? "bg-amber-300 text-stone-950" : "text-amber-100")}
-            onClick={() => setDay(index)}>
+              (index === activeDay ? "bg-amber-300 text-stone-950" : "text-amber-100")}
+            onClick={() => setSelectedDay(index)}>
             {index + 1}
           </button>
         ))}
