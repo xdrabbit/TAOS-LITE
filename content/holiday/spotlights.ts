@@ -113,7 +113,8 @@ export const SPOTLIGHTS: Spotlight[] = [
       en: "Type a message and hear it back in a warm, natural voice. The best voices are yours all twelve days.",
       es: "Escribe un mensaje y escúchalo en una voz cálida y natural. Las mejores voces son tuyas los doce días." // pendiente de revisión por Liz
     },
-    links: [{ href: "/translate", label: { en: "Type & translate", es: "Escribir y traducir" } }] // pendiente de revisión por Liz
+    links: [{ href: "/translate", label: { en: "Type & translate", es: "Escribir y traducir" } }], // pendiente de revisión por Liz
+    video: { src: "/holiday/video/2026-12-28.mp4", poster: "/holiday/video/2026-12-28.jpg" }
   },
   {
     day: "2026-12-29",
