@@ -493,6 +493,13 @@ Saving: the app sends each line to the existing `/api/live/saved/lines`
 taoslite.com/live/saved. The summary is kept on the phone for now (no
 schema change).
 
+### 7. Report a result (added 2026-12-26)
+`POST /api/dictate/report`, `application/json`, same bearer token:
+`{ "screen": "speak" | "decoder" | "live", "reason": "offensive" | "wrong" | "other", "text": "<the result>" }`
+→ `{ "ok": true }`. Text over 6,000 characters is cut. 20 a day per person, then `429`.
+Kept in `dictate_reports` (service role only, deleted with the account); support@ gets an
+email that one came in, without the words. Android only for now (Google Play's AI rule).
+
 ### Errors
 Every error is JSON `{ "error": "<message>" }` with `Cache-Control: no-store`.
 The message is safe to show; some are bilingual ("… · …").

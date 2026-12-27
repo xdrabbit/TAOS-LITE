@@ -10,7 +10,7 @@ import { OPERATOR, PRIVACY_EMAIL } from "./types";
 // Spanish pendiente de revisión por Liz.
 
 export const PRIVACY_DOC: LegalDoc = {
-  updated: "2026-12-08",
+  updated: "2026-12-26",
   en: {
     title: "Privacy Policy",
     intro: [
@@ -29,7 +29,8 @@ export const PRIVACY_DOC: LegalDoc = {
             "Basic service records: when you use Read aloud, we log which voice and engine were used, how long the text was, and the kind of device and browser. We don't log the text itself.",
             "Daily use of TAOS Dictate: how many seconds you dictated and how many requests you made each day, so we can give everyone a free daily amount. Never what you said."
           ],
-          "TAOS Dictate (the app) doesn't keep your dictations on our server. The audio and text pass through to be transcribed, cleaned up and translated, and the result comes back to your device."
+          "TAOS Dictate (the app) doesn't keep your dictations on our server. The audio and text pass through to be transcribed, cleaned up and translated, and the result comes back to your device.",
+          "There are two exceptions, both your choice. If \"Also save at taoslite.com\" is on when you use Live in the app, the text of that conversation (never the audio) is saved to your account on the website. And if you tap \"Report this result\", the text you report and your reason are sent to us so we can look into it."
         ]
       },
       {
@@ -77,6 +78,8 @@ export const PRIVACY_DOC: LegalDoc = {
         blocks: [
           [
             "Translation history and Chat: until you clear them or delete your account. When you delete your account, conversations you shared stay with the other person, shown as from a deleted account.",
+            "Live conversations saved from the app: until you delete them on the website or delete your account.",
+            "Results you report: until you delete your account, or ask us to delete them.",
             "Dictations in the app: not kept on our server. The daily count of seconds and requests is kept until you delete your account.",
             "Read-aloud records: 90 days.",
             "Uploaded videos: deleted once they've been processed.",
@@ -129,7 +132,8 @@ export const PRIVACY_DOC: LegalDoc = {
             "Registros básicos del servicio: cuando usas Leer en voz alta, registramos qué voz y qué motor se usaron, el largo del texto y el tipo de dispositivo y navegador. No registramos el texto.",
             "Uso diario de TAOS Dictate: cuántos segundos dictaste y cuántas solicitudes hiciste cada día, para dar a todos una cantidad gratis diaria. Nunca lo que dijiste."
           ],
-          "TAOS Dictate (la app) no guarda tus dictados en nuestro servidor. El audio y el texto pasan para ser transcritos, limpiados y traducidos, y el resultado vuelve a tu dispositivo."
+          "TAOS Dictate (la app) no guarda tus dictados en nuestro servidor. El audio y el texto pasan para ser transcritos, limpiados y traducidos, y el resultado vuelve a tu dispositivo.",
+          "Hay dos excepciones, y las dos las decides tú. Si «Guardar también en taoslite.com» está activado cuando usas En vivo en la app, el texto de esa conversación (nunca el audio) se guarda en tu cuenta en la web. Y si tocas «Reportar este resultado», el texto que reportas y el motivo se nos envían para que podamos revisarlo."
         ]
       },
       {
@@ -177,6 +181,8 @@ export const PRIVACY_DOC: LegalDoc = {
         blocks: [
           [
             "Historial de traducciones y Chat: hasta que los borres o elimines tu cuenta. Cuando eliminas tu cuenta, las conversaciones que compartiste se quedan con la otra persona, como de una cuenta eliminada.",
+            "Conversaciones de En vivo guardadas desde la app: hasta que las borres en la web o elimines tu cuenta.",
+            "Resultados que reportas: hasta que elimines tu cuenta o nos pidas borrarlos.",
             "Dictados en la app: no se guardan en nuestro servidor. El conteo diario de segundos y solicitudes se guarda hasta que elimines tu cuenta.",
             "Registros de Leer en voz alta: 90 días.",
             "Videos subidos: se eliminan una vez procesados.",
