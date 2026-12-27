@@ -125,7 +125,8 @@ export const SPOTLIGHTS: Spotlight[] = [
     links: [
       { href: "/tutor", label: { en: "Open Tutor", es: "Abrir Tutor" } }, // pendiente de revisión por Liz
       { href: "/study", label: { en: "Open Study", es: "Abrir Estudio" } } // pendiente de revisión por Liz
-    ]
+    ],
+    video: { src: "/holiday/video/2026-12-29.mp4", poster: "/holiday/video/2026-12-29.jpg" }
   },
   {
     day: "2026-12-30",
