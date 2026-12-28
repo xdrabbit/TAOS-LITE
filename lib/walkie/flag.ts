@@ -16,16 +16,52 @@
 // Founder-ness is asked on top, server-side, against a validated session —
 // the nav tile and the page gate run in the browser and only HIDE the screen.
 
+//
+// ── The 12 Days of TAOS (2026-12-24 → 2027-01-05, lib/holiday.ts) ─────────
+// Inside the window Taokie opens to EVERY signed-in account, by itself:
+// walkieOpen() is the flag OR the holiday, so it works even on a deployment
+// where TAOS_WALKIE_ENABLED is unset, and walkieVisibleTo() / the gate admit
+// anyone signed in. The holiday's kill switch closes it again. Sign-in
+// (guardSpend) is never skipped.
+
 import { isFounder } from "@/lib/release";
+import { HOLIDAY_START, holidayActive } from "@/lib/holiday";
 
 export function walkieEnabled(raw: string | undefined = process.env.TAOS_WALKIE_ENABLED): boolean {
   const flag = (raw ?? "").trim().toLowerCase();
   return flag === "1" || flag === "true";
 }
 
-/** May this person reach Taokie at all? Both halves, always. */
-export function walkieVisibleTo(email: string | null | undefined, enabled: boolean): boolean {
-  return enabled && isFounder(email);
+/** Is Taokie switched on at all right now: the flag, or the 12 Days. */
+export function walkieOpen(now: Date = new Date(), raw: string | undefined = process.env.TAOS_WALKIE_ENABLED): boolean {
+  return walkieEnabled(raw) || holidayActive(now);
+}
+
+/**
+ * May the retention sweep run? Whenever Taokie is on — and, once the 12 Days
+ * have begun, always: messages made during the window must still be deleted
+ * on their 30-day promise after the window (and any flag) has closed. A sweep
+ * only ever deletes what has expired, so running it with Taokie off is safe.
+ */
+export function walkieSweepAllowed(now: Date = new Date(), raw: string | undefined = process.env.TAOS_WALKIE_ENABLED): boolean {
+  return walkieEnabled(raw) || now.getTime() >= HOLIDAY_START.getTime();
+}
+
+/** May this person reach Taokie at all? Both halves, always: on, and a founder (or the 12 Days). */
+export function walkieVisibleTo(email: string | null | undefined, enabled: boolean, now: Date = new Date()): boolean {
+  if (!enabled || !email) return false;
+  return isFounder(email) || holidayActive(now);
+}
+
+/**
+ * Does the home screen's launcher show the Taokie tile? A founder always;
+ * everyone else only during the 12 Days. tests/nav-completeness.test.ts
+ * strips the `walkieTile` block for the "customer with flags off" nav and
+ * checks this function by date, so the holiday cannot leak the tile outside
+ * its window.
+ */
+export function walkieTileVisible(founder: boolean, now: Date = new Date()): boolean {
+  return founder || holidayActive(now);
 }
 
 // ── What the screen shows, in one pure function ────────────────────────────
@@ -39,11 +75,12 @@ export function walkieGateState(input: {
   ready: boolean;
   email: string | null | undefined;
   signedIn: boolean;
+  now?: Date;
 }): WalkieGateState {
   if (!input.enabled) return "disabled";
   if (!input.ready) return "loading";
   if (!input.signedIn) return "sign-in";
-  return isFounder(input.email) ? "open" : "denied";
+  return walkieVisibleTo(input.email, true, input.now) ? "open" : "denied";
 }
 
 // ── The turn cap ───────────────────────────────────────────────────────────

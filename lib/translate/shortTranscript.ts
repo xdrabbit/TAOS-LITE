@@ -86,6 +86,22 @@ export function shortTranscriptVerdict(text: string, seconds: number): ShortVerd
 }
 
 /**
+ * Should a long turn's chunk be confirmed by a second transcriber before it
+ * joins the turn? Yes when it has words but far fewer than speech would
+ * (the same 0.4 words/s, with no 8 s floor: the short last chunk — the second
+ * or two after the speaker finished — is exactly where one invented word
+ * lands). A chunk of a ten-minute turn that is mostly quiet is where the
+ * transcriber fills in; a chunk of someone talking is never sparse, so it is
+ * transcribed once, as before. The check is the silence guard's second
+ * opinion (lib/translate/transcribe.ts, confirmSpeech): the chunk is kept
+ * unless the second model hears nothing in it.
+ */
+export function chunkNeedsConfirmation(text: string, seconds: number): boolean {
+  const words = wordCount(text);
+  return words > 0 && seconds > 0 && words / seconds < SHORT_MAX_WORDS_PER_SECOND;
+}
+
+/**
  * The transcriber the retry runs on. whisper-1 by default: the October probe
  * found it does not share gpt-4o-mini-transcribe's habit of dropping the
  * second language, and it is a different model family, so a retry is a

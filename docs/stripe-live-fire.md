@@ -26,6 +26,66 @@ the subscription onto the profile row.
 All four live on product `prod_UjbTZmdQt2VS7Z` ("TAOS-LITE"), account
 `acct_1Tk7XQHRRKSWY3H5`.
 
+## Yearly plans (added 2026-12-22)
+
+Tom's decision: a permanent yearly option at "2 months free" — **Basic
+$59.90/year** and **Premium $199.90/year**, beside the monthly prices, not
+instead of them. A yearly subscriber gets exactly the same tier as a monthly
+one (`tierForPrice` in `lib/stripe.ts`), so every gate keeps working.
+
+The code is safe to ship before the prices exist: until **both** env vars
+below are set, the paywall shows no Monthly / Yearly toggle, checkout refuses
+`interval: "yearly"` (400, never a silent monthly charge), and the webhook maps
+monthly subscribers as always. `GET /api/stripe/plans` answers `{ "yearly":
+true|false }` — what the paywall reads; it never sends price ids.
+
+**1. Create the two prices (Stripe dashboard).** Check the mode switch
+top-right first: **Live** for taoslite.com production, **Test** (sandbox) for
+previews / local. Prices made in one mode do not exist in the other, so do
+this once per mode you want yearly in.
+
+1. Left sidebar → **Product catalog**.
+2. Open the product the monthly prices live on (in live mode that is
+   "TAOS-LITE", `prod_UjbTZmdQt2VS7Z` — all monthly prices and both packs sit
+   on it, see the price map above. If Basic and Premium are separate products
+   in the mode you are in, use the matching one for each price).
+3. In the **Pricing** section → **Add another price**.
+4. Choose **Recurring**. Amount **59.90**, currency **USD**, billing period
+   **Yearly**. In the price description write `Basic yearly` so it can be told
+   apart from the monthly one in the list. Save (**Add price**).
+5. Repeat for Premium: **Add another price** → **Recurring**, **199.90 USD**,
+   **Yearly**, description `Premium yearly`. Save.
+6. Click each new price and copy its id from the top of the page — it starts
+   `price_…` (not `prod_…`).
+
+**2. Set the env vars (Vercel → project `taos-lite` → Settings → Environment
+Variables).**
+
+| env var | value | environment |
+| --- | --- | --- |
+| `STRIPE_PRICE_BASIC_YEARLY` | the live `price_…` id of Basic $59.90/yr | Production |
+| `STRIPE_PRICE_PREMIUM_YEARLY` | the live `price_…` id of Premium $199.90/yr | Production |
+
+Optionally the test-mode ids under Preview (and `.env.local`) to try it on a
+preview deploy with a test card. Then **redeploy** production (Deployments →
+latest → ⋯ → Redeploy) — env changes reach only new deployments. Set both or
+neither: with only one set, yearly stays hidden. A monthly id pasted into a
+yearly slot is also treated as unset.
+
+**3. Check it.** Open the paywall signed in as a free account: the Monthly /
+Yearly toggle is there, Yearly reads "$59.90/year · 2 months free" and
+"$199.90/year · 2 months free", and Get Basic on Yearly opens a Stripe page
+for $59.90 billed yearly. Close it without paying (or run the live-fire below
+against the yearly price and refund it).
+
+**Existing subscribers** do not see the toggle — they change plan in the Stripe
+billing portal. To let them switch monthly → yearly there, add the two yearly
+prices in Stripe → Settings → Billing → **Customer portal** → Products. That is
+optional; nothing in the app needs it.
+
+Minute packs are unaffected: the pack route checks `subscription_status`, which
+is `active` for yearly and monthly alike.
+
 ## Before you start
 
 ```bash

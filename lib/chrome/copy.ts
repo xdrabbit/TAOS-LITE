@@ -145,8 +145,15 @@ const EN = {
   navHistory: "History",
   navGuide: "How to use TAOS",
   navAbout: "About TAOS",
+  navApps: "Get TAOS Dictate",
   navDeleteAccount: "Delete account",
   navSignOut: "Sign out",
+
+  // ── The 12 Days of TAOS (2026-12-24 → 2027-01-05, lib/holiday.ts) ───────
+  // The home-screen banner's own chrome. The day's spotlight itself lives in
+  // content/holiday/spotlights.ts, where Tom and Liz edit it.
+  holidayKicker: "The 12 Days of TAOS · free for everyone through Jan 5",
+  holidayHide: "Hide for today",
 
   // ── Live (/live) — the style toggle ─────────────────────────────────────
   // The first words on /live to come from this table; the rest of that screen
@@ -622,7 +629,17 @@ const EN = {
   dictateClear: "Clear",
   dictateCleaned: "As written, cleaned up",
   dictateTranslation: "What it says",
-  dictateUnclear: "Not clear in the original"
+  dictateUnclear: "Not clear in the original",
+
+  // ── Paywall: yearly billing (2026-12-22) ────────────────────────────────
+  // The Monthly / Yearly toggle and the yearly price line. Shown only once
+  // the yearly Stripe prices are configured (lib/stripe.ts yearlyAvailable).
+  // The amounts are not words — {price} is filled in by the paywall.
+  // Spanish: pendiente de revisión por Liz.
+  paywallMonthly: "Monthly",
+  paywallYearly: "Yearly",
+  paywallPerMonth: "/ mo",
+  paywallPerYear: "{price}/year · 2 months free"
 } as const;
 
 /** Every key the chrome can ask for. Derived — never hand-written. */
@@ -767,6 +784,10 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     dictateCleaned: "Tal como lo escribió, con puntuación", // pendiente de revisión por Liz
     dictateTranslation: "Lo que dice", // pendiente de revisión por Liz
     dictateUnclear: "No queda claro en el original", // pendiente de revisión por Liz
+    paywallMonthly: "Mensual", // pendiente de revisión por Liz
+    paywallYearly: "Anual", // pendiente de revisión por Liz
+    paywallPerMonth: "/ mes", // pendiente de revisión por Liz
+    paywallPerYear: "{price}/año · 2 meses gratis", // pendiente de revisión por Liz
     navPhoto: "Fotos",
     navVideo: "Subtítulos",
     navTutor: "Tutor de idiomas",
@@ -774,8 +795,13 @@ const TRANSLATIONS: Record<string, Partial<ChromeCopy>> = {
     navHistory: "Historial",
     navGuide: "Cómo usar",
     navAbout: "Acerca de TAOS",
+    navApps: "Descargar TAOS Dictate", // pendiente de revisión por Liz
     navDeleteAccount: "Eliminar cuenta", // pendiente de revisión por Liz
     navSignOut: "Salir",
+
+    // Los 12 Días de TAOS — pendiente de revisión por Liz (2026-12-22)
+    holidayKicker: "Los 12 Días de TAOS · gratis para todos hasta el 5 de enero", // pendiente de revisión por Liz
+    holidayHide: "Ocultar por hoy", // pendiente de revisión por Liz
 
     // ── En vivo (/live) — PLACEHOLDERS escritos por un agente el 2026-11-15.
     // Cada línea: pendiente de revisión por Liz.

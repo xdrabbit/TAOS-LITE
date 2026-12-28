@@ -66,7 +66,12 @@
 //
 // ── What this does not catch ───────────────────────────────────────────────
 // Real speech followed by a long silence with an invented tail: the mean is
-// carried by the real words. (A long dictation's short LAST chunk — the tail
+// carried by the real words. Since 2026-12-20 two things outside the verdict
+// cover most of it: whisper's trailing no-speech segments are cut
+// (trimTrailingNoSpeech, below), and a tail that is one word on repeat is
+// collapsed whatever the model (lib/translate/loopCollapse.ts). The gpt-4o
+// transcribers return no timestamps, so a tail of DIFFERENT invented words
+// after real speech in one clip is still not caught. (A long dictation's short LAST chunk — the tail
 // alone, after the speaker finished — is covered: /api/dictate asks for the
 // second opinion when it is short or sparse, TranscribeOptions.confirmSpeech.) And a model that invents with high confidence —
 // not seen in 100+ silent runs, but it is the reason the level check exists
@@ -235,6 +240,34 @@ function lowestNoSpeechProb(payload: Record<string, unknown> | null): number | n
     if (low === null || p < low) low = p;
   }
   return low;
+}
+
+/**
+ * whisper only (it is the one that returns segments): real speech, then a
+ * tail of segments it flags as no-speech itself. Rule 4 needs EVERY segment
+ * flagged, so "a sentence, then three minutes of room tone written up as
+ * words" passed whole. This cuts the flagged tail and keeps the rest, as
+ * written. Null when there is nothing to cut — no segments, no flagged tail,
+ * or all of it flagged (that is rule 4's, and it drops the clip).
+ */
+export function trimTrailingNoSpeech(
+  payload: Record<string, unknown> | null
+): { text: string; trimmed: number; kept: number } | null {
+  const list = payload?.segments;
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const segs: { text: string; nsp: number }[] = [];
+  for (const item of list) {
+    const s = item as { text?: unknown; no_speech_prob?: unknown } | null;
+    if (typeof s?.text !== "string" || typeof s.no_speech_prob !== "number" || !Number.isFinite(s.no_speech_prob)) {
+      return null;
+    }
+    segs.push({ text: s.text, nsp: s.no_speech_prob });
+  }
+  let keep = segs.length;
+  while (keep > 0 && segs[keep - 1].nsp >= MIN_NO_SPEECH_PROB) keep -= 1;
+  if (keep === 0 || keep === segs.length) return null;
+  const text = segs.slice(0, keep).map((s) => s.text).join("").trim();
+  return text ? { text, trimmed: segs.length - keep, kept: keep } : null;
 }
 
 /**

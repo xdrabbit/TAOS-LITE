@@ -26,10 +26,12 @@ import {
   resolveSuspect,
   secondOpinionModelFor,
   silenceGuardEnabled,
+  trimTrailingNoSpeech,
   type GuardVerdict,
   type SecondOpinion
 } from "@/lib/translate/silenceGuard";
 import { measurePeakDb } from "@/lib/translate/signalLevel";
+import { collapseLoops, loopCollapseEnabled, loopLogLine, type LoopCollapse } from "@/lib/translate/loopCollapse";
 
 /**
  * Production 2026-07-19: an OpenAI call stalled and the function hung its full
@@ -66,7 +68,10 @@ export interface TranscribeOptions {
    * 2026-12-01 on an iPhone: under a second of tail silence came back
    * "Vercel" and was stitched onto a story. Costs one ~400 ms call, on those
    * clips only. A function decides from the first transcript (e.g. "too few
-   * words for this much audio"); true asks every time.
+   * words for this much audio"); true asks every time. The transcript it is
+   * handed has already had runaway repetition collapsed
+   * (lib/translate/loopCollapse.ts), so a hundred "Ah." do not count as a
+   * hundred words. /api/translate sets it on every chunk of a long turn.
    */
   confirmSpeech?: boolean | ((text: string) => boolean);
   /**
@@ -180,6 +185,8 @@ export interface TranscribeResult {
   text: string;
   /** The silence guard's verdict; null when the guard is off or never ran. */
   guard: GuardVerdict | null;
+  /** What the loop collapse removed; null when it found nothing (or is off). */
+  loop: LoopCollapse | null;
 }
 
 /**
@@ -253,7 +260,7 @@ export async function transcribeAudioDetailed(
     const err = payload?.error as Record<string, unknown> | undefined;
     const msg = typeof err?.message === "string" ? err.message : "";
     if (isUnusableAudioError(msg)) {
-      return { text: "", guard: null };
+      return { text: "", guard: null, loop: null };
     }
     const detail =
       payload && typeof payload === "object" ? JSON.stringify(payload) : `HTTP ${res.status}`;
@@ -263,8 +270,21 @@ export async function transcribeAudioDetailed(
       upstreamStatus: res.status
     });
   }
-  const text = typeof payload?.text === "string" ? payload.text.trim() : "";
-  if (!guardOn || !text) return { text, guard: null };
+  const heard = typeof payload?.text === "string" ? payload.text.trim() : "";
+  // whisper says which segments it does not believe; a tail of those after
+  // real speech is the invented ending, and goes (silenceGuard.ts).
+  const tail = guardOn && heard ? trimTrailingNoSpeech(payload) : null;
+  if (tail) console.log(`[taos-stt] tail_trimmed segments=${tail.trimmed} kept=${tail.kept} model=${model}`);
+  // A transcriber stuck on one word ("Ah. Ah. Ah. …" for the quiet minutes
+  // after the speech) — collapsed here, before anything reads the transcript:
+  // the guard, the caller's word count, the translator. Numbers only on the
+  // log line.
+  const raw = tail ? tail.text : heard;
+  const collapsed = raw && loopCollapseEnabled() ? collapseLoops(raw) : null;
+  const loop = collapsed && collapsed.runs > 0 ? collapsed : null;
+  const text = loop ? loop.text : raw;
+  if (loop) console.log(loopLogLine(model, loop, text.split(/\s+/).filter(Boolean).length));
+  if (!guardOn || !text) return { text, guard: null, loop };
   const peakDb = await Promise.race([
     level,
     new Promise<null>((resolve) => setTimeout(() => resolve(null), LEVEL_WAIT_MS))
@@ -282,7 +302,7 @@ export async function transcribeAudioDetailed(
     // Numbers only: what was dropped is, by definition, not what anybody said,
     // but it is still not ours to print.
     console.log(guardLogLine(model, text, guard));
-    return { text: "", guard };
+    return { text: "", guard, loop };
   }
-  return { text, guard };
+  return { text, guard, loop };
 }

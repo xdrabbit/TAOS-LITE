@@ -70,7 +70,9 @@ export function AppShell({
   }, [refreshProfile]);
 
   function signOut() {
-    void supabase.auth.signOut();
+    // Only this browser: the default ("global") also signs out the iPhone, Mac
+    // and every other browser on the account.
+    void supabase.auth.signOut({ scope: "local" });
   }
 
   if (!ready) {

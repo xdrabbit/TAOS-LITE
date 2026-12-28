@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe, priceForPlan, type PlanId } from "@/lib/stripe";
+import {
+  stripe,
+  priceForPlan,
+  yearlyAvailable,
+  type BillingInterval,
+  type PlanId
+} from "@/lib/stripe";
 import { createCheckoutSession } from "@/lib/stripeCheckout";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getUserFromRequest } from "@/lib/authServer";
@@ -17,8 +23,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: "Not signed in." }, { status: 401 });
     }
 
-    const body = (await req.json().catch(() => ({}))) as { plan?: string };
+    const body = (await req.json().catch(() => ({}))) as { plan?: string; interval?: string };
     const plan: PlanId = body.plan === "premium" ? "premium" : "basic";
+    // Monthly unless the paywall asked for yearly in so many words.
+    const interval: BillingInterval = body.interval === "yearly" ? "yearly" : "monthly";
+    // Checked before a Stripe customer is created: a yearly request while the
+    // yearly prices are unset is refused, never quietly sold as monthly.
+    if (interval === "yearly" && !yearlyAvailable()) {
+      return NextResponse.json(
+        { error: "Yearly billing is not available yet.", code: "yearly_unavailable" },
+        { status: 400 }
+      );
+    }
+    const price = priceForPlan(plan, interval);
 
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -50,7 +67,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const session = await createCheckoutSession({
       mode: "subscription",
       customer: customerId,
-      line_items: [{ price: priceForPlan(plan), quantity: 1 }],
+      line_items: [{ price, quantity: 1 }],
       client_reference_id: user.id,
       allow_promotion_codes: true,
       success_url: `${origin}/?checkout=success`,
