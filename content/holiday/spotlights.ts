@@ -146,7 +146,8 @@ export const SPOTLIGHTS: Spotlight[] = [
       en: "You don't fall in love in sentences, you fall in love in stories. Here is ours, for the last night of the year.",
       es: "Uno no se enamora en frases, se enamora en historias. Aquí está la nuestra, para la última noche del año." // pendiente de revisión por Liz
     },
-    links: [{ href: "/love-in-translation", label: { en: "Read the story", es: "Leer la historia" } }] // pendiente de revisión por Liz
+    links: [{ href: "/love-in-translation", label: { en: "Read the story", es: "Leer la historia" } }], // pendiente de revisión por Liz
+    video: { src: "/holiday/video/2026-12-31.mp4", poster: "/holiday/video/2026-12-31.jpg" }
   },
   {
     day: "2027-01-01",
