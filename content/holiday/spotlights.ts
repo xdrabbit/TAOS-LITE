@@ -136,7 +136,8 @@ export const SPOTLIGHTS: Spotlight[] = [
       en: "Record half a minute and hear yourself speak another language, in your own voice.",
       es: "Graba medio minuto y escúchate hablar otro idioma, con tu propia voz." // pendiente de revisión por Liz
     },
-    links: [{ href: "/voz", label: { en: "Hear your voice", es: "Escuchar tu voz" } }] // pendiente de revisión por Liz
+    links: [{ href: "/voz", label: { en: "Hear your voice", es: "Escuchar tu voz" } }], // pendiente de revisión por Liz
+    video: { src: "/holiday/video/2026-12-30.mp4", poster: "/holiday/video/2026-12-30.jpg" }
   },
   {
     day: "2026-12-31",
