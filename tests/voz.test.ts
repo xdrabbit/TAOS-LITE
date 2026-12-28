@@ -47,6 +47,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 const { resetRateLimits } = await import("@/lib/spendGuard");
 const { resetVozState, sweepVozVoices, VOZ_COOKIE } = await import("@/lib/voz/server");
 const { mintDemoToken } = await import("@/lib/demo/server");
+const { VOZ_SPEECH_SPEED } = await import("@/lib/voz/elevenlabs");
 const { VOZ_MAX_LINES, VOZ_MAX_SAMPLE_SECONDS, VOZ_TRIES_PER_DAY, VOZ_TTL_MS, vozTargetFor } = await import(
   "@/lib/voz/limits"
 );
@@ -429,6 +430,19 @@ describe("lines", () => {
     const third = await phone.line(v.voiceId, v.token);
     expect(third.status).toBe(429);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("speaks a little slower than the clone's own pace (Dec 27, 2026: too fast to follow)", async () => {
+    const phone = new Phone();
+    const v = await phone.tryOnce();
+    fetchSpy.mockClear();
+    expect((await phone.line(v.voiceId, v.token)).status).toBe(200);
+    const tts = (fetchSpy.mock.calls as Array<[unknown, RequestInit | undefined]>).find(([u]) =>
+      String(u).includes("/v1/text-to-speech/")
+    );
+    const body = JSON.parse(String(tts?.[1]?.body)) as { voice_settings: { speed?: number } };
+    expect(body.voice_settings.speed).toBe(VOZ_SPEECH_SPEED);
+    expect(VOZ_SPEECH_SPEED).toBeLessThan(1);
   });
 
   it("refuses an arbitrary voice id, a token for a different voice, and a token from another phone", async () => {

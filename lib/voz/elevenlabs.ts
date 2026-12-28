@@ -135,6 +135,15 @@ export function listedExpiry(v: ListedVoice, ttlMs: number): number | null {
 }
 
 /**
+ * How fast a /voz clone speaks (ElevenLabs voice_settings.speed; 1 = normal).
+ * An instant clone copies the pace of a ~20-second sample, and people reading
+ * a sample read fast: at 1.0 Tom's own clone said "¡Feliz Año Nuevo! Nos
+ * vemos muy pronto." in 2.2 s and he could not make it out (Dec 27, 2026).
+ * 0.9 gave 2.6 s. Turbo only: speed on eleven_v3 (Cantonese) is untested.
+ */
+export const VOZ_SPEECH_SPEED = 0.9;
+
+/**
  * Speak `text` in an instant clone. Same model choice as /api/tts's
  * ElevenLabs path: Cantonese needs the v3 family, everything else turbo.
  */
@@ -148,7 +157,15 @@ export async function speakInVoice(text: string, voiceId: string, targetLanguage
     {
       method: "POST",
       headers: { "xi-api-key": apiKey(), "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: model, voice_settings: { stability: 0.4, similarity_boost: 0.8 } }),
+      body: JSON.stringify({
+        text,
+        model_id: model,
+        voice_settings: {
+          stability: 0.4,
+          similarity_boost: 0.8,
+          ...(targetLanguage === "yue" ? {} : { speed: VOZ_SPEECH_SPEED })
+        }
+      }),
       cache: "no-store",
       signal: AbortSignal.timeout(45_000)
     }
