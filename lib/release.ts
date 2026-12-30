@@ -466,3 +466,9 @@ export function tabletopAutoEnabled(
 export function tabletopAutoVisibleTo(email: string | null | undefined, enabled: boolean): boolean {
   return enabled && isFounder(email);
 }
+
+/** Project Gravity is an opt-in founder preview; never opens Tutor itself. */
+export function gravityEnabled(): boolean {
+  const flag = (process.env.NEXT_PUBLIC_ENABLE_GRAVITY ?? "").trim().toLowerCase();
+  return flag === "1" || flag === "true";
+}
