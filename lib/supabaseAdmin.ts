@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { noStoreFetch } from "@/lib/noStoreFetch";
 
 // Server-only client using the service-role key — bypasses RLS so the Stripe
 // webhook can update any user's profile. NEVER import this into client code.
@@ -14,5 +15,5 @@ export const hasServiceRoleKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 export const supabaseAdmin = createClient(
   SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY || "service-role-not-set-build-placeholder",
-  { auth: { persistSession: false, autoRefreshToken: false } }
+  { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: noStoreFetch } }
 );

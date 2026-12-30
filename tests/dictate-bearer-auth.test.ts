@@ -14,6 +14,7 @@
 // and that every refusal happens before a provider is called. The website
 // sends the very same header (lib/authClient.ts): there is one way in.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { noStoreFetch } from "@/lib/noStoreFetch";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { serializePrior } from "@/lib/translate/longTurn";
@@ -214,7 +215,10 @@ describe("Authorization: Bearer <Supabase access token> — the app's way in", (
 
   it("verifies on the server without keeping a session there", () => {
     return post(everyRequest(bearer(FOUNDER_TOKEN)).restyle).then(() => {
-      expect(clientOptions[0]).toEqual({ auth: { persistSession: false, autoRefreshToken: false } });
+      expect(clientOptions[0]).toEqual({
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { fetch: noStoreFetch }
+      });
     });
   });
 
