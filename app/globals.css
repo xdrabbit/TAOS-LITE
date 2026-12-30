@@ -44,3 +44,31 @@ textarea {
 textarea {
   resize: none;
 }
+
+/* /games (2026-12-18): the three motions Word Shot and See It, Say It use —
+   targets bobbing, a wrong answer shaking, and the "+1.2s" that floats up.
+   Off for anyone who asks the phone for reduced motion. */
+@keyframes games-bob {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(4px, -7px); }
+  50% { transform: translate(-3px, -2px); }
+  75% { transform: translate(-5px, 6px); }
+}
+@keyframes games-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes games-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+  20% { opacity: 1; transform: translateY(0) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-28px) scale(1); }
+}
+.games-bob { animation: games-bob 2.8s ease-in-out infinite; }
+.games-shake { animation: games-shake 0.32s linear; }
+.games-pop { animation: games-pop 0.7s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .games-bob, .games-shake, .games-pop { animation: none; }
+}
