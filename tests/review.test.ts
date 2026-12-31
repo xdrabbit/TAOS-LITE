@@ -412,6 +412,8 @@ describe("the opt-in gates storage: only the speaker's own setting", () => {
   it("a Taokie turn keeps the SENDER's audio by the sender's setting, not the partner's", async () => {
     keep[LIZ] = true;
     keep[TOM] = false;
+    // Taokie turns are auto-detected within the pair (2026-12-25).
+    autoReply = JSON.stringify({ segments: [{ source_lang: "es", original: TRANSCRIPT, translation: TRANSLATION }] });
     const res = await walkieTurn.POST(walkieRequest("liz"));
     expect(res.status).toBe(200);
     await settled();

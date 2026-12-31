@@ -16,6 +16,41 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
 
 ## Up next (roughly prioritized)
 
+- **The 12 Days of TAOS — built on `feat/holiday-ghosts`, not merged.** Tom,
+  2026-12-22: every signed-in account gets the paid features free from
+  2026-12-24 00:00 to the end of 2027-01-05 (Taos time), on and off by itself
+  from the dates (`lib/holiday.ts`, kill switch `NEXT_PUBLIC_TAOS_HOLIDAY=off`);
+  a daily spotlight banner on the home screen (`content/holiday/spotlights.ts`);
+  Taokie open to everyone in the window; four bilingual "Three Ghosts of TAOS"
+  emails to every account (`content/holiday/emails.ts`, gate
+  `TAOS_HOLIDAY_EMAIL`, off by default; cron on the four send days). Every
+  Spanish string pendiente de revisión por Liz. Known gap: tutor minutes used
+  Jan 1–5 still count against January's free 15 (the ledger is per month, not
+  per row). Runbook: `docs/holiday-2026.md`. (added 2026-12-22)
+- **Runaway filler loops in long home turns — fix open, not merged.** Tom,
+  2026-12-20 06:56 MT: long home turns (auto mode, `gpt-4o-mini-transcribe`)
+  where speech was followed by minutes of quiet or room noise came back ending
+  "Ah. Ah. Ah. …" / "Oh. Oh. Oh. …" dozens of times, and the translator
+  translated every one. It is the gap PR #146 named ("real speech followed by
+  a long silence with an invented tail"). The fix is before translation, in
+  the one transcriber, so every surface has it: (1) **loop collapse**
+  (`lib/translate/loopCollapse.ts`) — the same 1–4 words repeated 6 or more
+  times in a row is cut to two, or to nothing when it is only an interjection
+  sound (ah/oh/uh/mm/ajá…); five or fewer is never touched ("no, no, no",
+  "sí, sí"), and a unit with a digit is never collapsed; `TAOS_STT_LOOP_COLLAPSE=0`
+  turns it off. (2) **per-chunk guard** — every chunk of a chunked turn that
+  has words but under 0.4 words/s gets the silence guard's second opinion and
+  contributes "" when the second model hears nothing; chunks with speech are
+  untouched. (3) whisper's trailing no-speech segments are cut. Logs, numbers
+  only: `[taos-stt] loop_collapsed n=… runs=…`, `[taos-stt] chunk_dropped
+  idx=…`, `[taos-stt] tail_trimmed segments=…`. Open: Tom's phone test; the
+  loop itself was NOT reproduced on synthetic audio (0 of ~90 runs — clean
+  generated noise is not a real room), so the first `loop_collapsed` line in
+  production is the confirmation. Not done: trimming trailing silence on the
+  phone (a MediaRecorder clip cannot be cut without re-encoding it), and a
+  tail of DIFFERENT invented words after real speech inside one clip (the
+  gpt-4o transcribers return no timestamps). Rig:
+  `tests/live-fire/filler-loops.measure.ts`. (added 2026-12-20)
 - **Dictate (`/dictate`) — what PR #145 left open.** Built founders-only;
   not yet used on a phone. Open: Tom/Liz walk it on an iPhone (the mic, Copy
   inside the tap, the share sheet, the Paste button's clipboard prompt); every
@@ -1217,6 +1252,23 @@ Entry format (loose): `- What it is — why / any detail. (added YYYY-MM-DD)`
   (added 2026-10-01 from the evening spent failing to get the viewer onto
   Liz's phone)
 
+- **Tutor: manually add personal focus words — ON HOLD, may be deprecated.**
+  Let Tom, Liz, and all Tutor users type in words they want to focus on in
+  their language studies, including words that do not appear in the current
+  course or lesson.
+  - Keep a personal focus-word list for each learner and target language,
+    with the ability to add, edit, and remove words.
+  - Let learners select their words for focused Tutor practice and review,
+    including meanings, pronunciation, examples, and recall exercises.
+  - Connect manual entries to the planned Tutor notebook and saved-vocabulary
+    features, with entry available directly in the Tutor rather than requiring
+    a lesson word to be tapped or saved first.
+  → On hold 2026-12-26: a newer idea supersedes this one. Do not build it.
+  Keep it here until that idea is written up, then retire it or fold what
+  still applies into the new entry. First recorded only on the uncommitted
+  `docs/tutor-focus-words` worktree, never on main.
+  (added 2026-09-06 from Tom's request for himself, Liz, and other users)
+
 ## Languages: the two tiers, and adding one
 
 TAOS speaks **100 languages** as of 2026-08-17 — the whole list lives in
@@ -1283,7 +1335,14 @@ blank.
   `code: "nothing_heard"`; the home screen shows the message with no Retry
   and deletes the recording. Every other failure keeps the never-lose-a-turn
   behavior. Origin: Tom, 2026-12-19, "every time I say send, nothing
-  happens." (2026-12-19, draft PR)
+  happens." (2026-12-19, PR #175)
+- Yearly plans — Basic $59.90/year and Premium $199.90/year, "2 months free",
+  permanent and beside the monthly plans (Tom, 2026-12-22). Monthly / Yearly
+  toggle on the paywall for people about to buy; a yearly subscriber is the
+  same tier as a monthly one. Hidden until both `STRIPE_PRICE_BASIC_YEARLY` and
+  `STRIPE_PRICE_PREMIUM_YEARLY` are set — Tom creates the prices in Stripe
+  (steps in `docs/stripe-live-fire.md` "Yearly plans"). Spanish toggle copy
+  pendiente de revisión por Liz. (PR #180)
 - Never lose a home turn — every second of a home-screen turn is saved on the
   phone (IndexedDB) as it is heard and kept until its translation comes back
   or the person taps Delete. A failed 4:30 chunk, or two missed heartbeats to

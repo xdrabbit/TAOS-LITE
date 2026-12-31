@@ -43,6 +43,7 @@ let left = 7;
 vi.mock("@/lib/supabase", () => ({
   getMonthlyUsage: async () => ({ translations: 0, tutorSeconds: 0 }),
   getTier: () => (subscriber ? "premium" : "free"),
+  billingTier: () => (subscriber ? "premium" : "free"),
   isSubscriber: () => subscriber,
   saveTranslation: async () => {},
   translationsLeft: () => (subscriber ? Infinity : left),

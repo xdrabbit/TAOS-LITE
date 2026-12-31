@@ -19,6 +19,7 @@ is `TAOS-LITE-arch.md` at the repo root. Agent rules: `CLAUDE.md`.
 - `tutor-walk-progression-verification.md` — the Walk/Run loop.
 - `call-relay-verification.md` — what has actually been measured on the `/call` TURN relay.
 - `stripe-live-fire.md` — one real live-mode purchase, then undo it.
+- `holiday-2026.md` — the 12 Days of TAOS: what turns on when, the kill switch, previewing, the emails and their env vars.
 - `session-briefs/` — dated field notes, 2026-07-06 to 2026-07-09 (including the Spanish summary for Liz).
 
 ## Maps and wiring

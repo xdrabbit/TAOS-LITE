@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { walkieEnabled } from "@/lib/walkie/flag";
+import { isFounder } from "@/lib/release";
+import { walkieSweepAllowed } from "@/lib/walkie/flag";
 import { guardWalkie, walkieNotFound } from "@/lib/walkie/guard";
 import { sweepWalkieMessages } from "@/lib/walkie/store";
 import { sweepReviewTurns } from "@/lib/review/store";
@@ -54,7 +55,9 @@ export const maxDuration = 60;
 // founder poking the sweep is asking about messages, not about money.
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  if (!walkieEnabled()) return walkieNotFound();
+  // walkieSweepAllowed: the flag, or any day since the 12 Days of TAOS began
+  // (lib/walkie/flag.ts says why — window messages keep their 30-day promise).
+  if (!walkieSweepAllowed()) return walkieNotFound();
 
   const secret = process.env.CRON_SECRET;
   const header = req.headers.get("authorization") ?? "";
@@ -62,6 +65,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!isCron) {
     const guard = await guardWalkie(req);
     if (!guard.ok) return guard.response;
+    // guardWalkie admits every signed-in account during the 12 Days; poking
+    // the sweep by hand stays a founder's tool.
+    if (!isFounder(guard.user.email)) return walkieNotFound();
   }
 
   const result = await sweepWalkieMessages();

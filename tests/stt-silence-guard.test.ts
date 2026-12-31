@@ -586,7 +586,7 @@ describe("transcribeAudio(), with the provider's real answers", () => {
     const { transcribeAudioDetailed } = await load();
     answers["gpt-4o-transcribe"] = byId("silence-2s#3").payload;
     const out = await transcribeAudioDetailed("k", clip(), { sourceLabel: "English" });
-    expect(out).toEqual({ text: byId("silence-2s#3").payload.text.trim(), guard: null });
+    expect(out).toEqual({ text: byId("silence-2s#3").payload.text.trim(), guard: null, loop: null });
     expect(calls).toHaveLength(1);
     expect([...calls[0].keys()].sort()).toEqual(["file", "model", "prompt"]);
   });
