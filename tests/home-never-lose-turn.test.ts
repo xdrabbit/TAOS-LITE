@@ -181,10 +181,10 @@ describe("home screen: the chain is wired", () => {
     expect(shell).toMatch(/onData: \(index, seq, data\) => \{\s*void appendSlice/);
   });
 
-  it("deletes a turn only after a translation, a deliberate no-audio stop, or Delete", () => {
+  it("deletes a turn only after a translation, a deliberate no-audio stop, nothing heard, or Delete", () => {
     const deletes = shell.match(/void deleteTurn\(/g) ?? [];
-    // too short, empty, silent, translated, Delete
-    expect(deletes.length).toBe(5);
+    // too short, empty, silent, translated, nothing heard, Delete
+    expect(deletes.length).toBe(6);
     expect(shell).toMatch(/if \(!res\.ok\) \{[\s\S]{0,200}\}\s*\/\/ Translated[\s\S]{0,200}void deleteTurn\(doneId\)/);
   });
 
@@ -203,6 +203,18 @@ describe("home screen: the chain is wired", () => {
     expect(shell).toMatch(/data-retry-button/);
     expect(shell).toMatch(/addEventListener\("online", attempt\)/);
     expect(shell).toMatch(/AUTO_RETRY_LIMIT/);
+  });
+
+  // Tom, 2026-12-19: the red "Nothing was heard" box offered Retry, and the
+  // silent recording came back as "a recording that wasn't sent" — Send
+  // replayed the silence and nothing ever happened. The same audio can only
+  // come back empty, so: no Retry, and the recording is dropped.
+  it("nothing heard: no Retry, and the recording is not kept on the phone", () => {
+    const route = readFileSync("app/api/translate/route.ts", "utf8");
+    expect(route).toMatch(/\{ error: NOTHING_HEARD, code: "nothing_heard" \}, \{ status: 422 \}/);
+    expect(shell).toMatch(/nothingHeard = res\.status === 422 && payload\.code === "nothing_heard"/);
+    expect(shell).toMatch(/if \(nothingHeard\) \{[\s\S]{0,200}void deleteTurn\(silentId\)/);
+    expect(shell).toMatch(/const held = lastBlobRef\.current !== null && !nothingHeard;/);
   });
 
   it("offers a turn left on the phone when the screen opens", () => {
