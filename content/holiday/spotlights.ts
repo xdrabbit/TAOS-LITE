@@ -156,7 +156,8 @@ export const SPOTLIGHTS: Spotlight[] = [
       en: "A new year deserves more than a sentence. On the home screen, one turn can run up to ten minutes.",
       es: "Un año nuevo merece más que una frase. En la pantalla principal, un turno puede durar hasta diez minutos." // pendiente de revisión por Liz
     },
-    links: [{ href: "/", label: { en: "Start talking", es: "Empezar a hablar" } }] // pendiente de revisión por Liz
+    links: [{ href: "/", label: { en: "Start talking", es: "Empezar a hablar" } }], // pendiente de revisión por Liz
+    video: { src: "/holiday/video/2027-01-01.mp4", poster: "/holiday/video/2027-01-01.jpg" }
   },
   {
     day: "2027-01-02",
